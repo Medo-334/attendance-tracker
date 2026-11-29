@@ -38,7 +38,7 @@
     padding: 16px;
   }
   .container {
-    max-width: 900px;
+    max-width: 940px;
     margin: 0 auto;
     background: var(--card);
     border: 1px solid var(--border);
@@ -109,13 +109,18 @@
     padding: 13px 16px;
     margin-bottom: 16px;
   }
+  .welcome-bar.super-admin-bar {
+    background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 100%);
+    border-color: #c7d2fe;
+  }
   .welcome-title { font-size: 15.5px; font-weight: 700; color: var(--text); }
   .welcome-meta { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
 
   .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
   .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-  @media (max-width: 720px) {
-    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  @media (max-width: 780px) {
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
     body { padding: 10px; }
     .container { padding: 16px; border-radius: 16px; }
   }
@@ -123,7 +128,7 @@
   .field { margin-bottom: 14px; position: relative; }
   label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
   .hint { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-  input[type="password"], input[type="text"], input[type="date"], textarea {
+  input[type="password"], input[type="text"], input[type="date"], select, textarea {
     width: 100%;
     padding: 11px 12px;
     border: 1px solid var(--border);
@@ -133,7 +138,7 @@
     color: var(--text);
     transition: border-color 0.2s, box-shadow 0.2s;
   }
-  input:focus, textarea:focus {
+  input:focus, select:focus, textarea:focus {
     outline: none;
     border-color: var(--primary);
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
@@ -208,6 +213,7 @@
   .section-box.teal { background: var(--soft-teal); border-color: #99f6e4; }
   .section-box.danger-box { background: var(--soft-danger); border-color: #fecaca; }
   .section-box.warn-box { background: var(--soft-warn); border-color: #fde68a; }
+  .section-box.indigo-box { background: #f5f7ff; border-color: #c7d2fe; }
 
   .toggle-row {
     display: flex;
@@ -243,6 +249,8 @@
   .btn-primary { background: var(--primary); color: #fff; }
   .btn-primary:hover { background: var(--primary-hover); }
   .btn-teal { background: var(--accent); color: #fff; }
+  .btn-indigo { background: #4f46e5; color: #fff; }
+  .btn-indigo:hover { background: #4338ca; }
   .btn-outline { background: var(--soft-blue); color: var(--primary); border: 1px solid #bfdbfe; }
   .btn-danger-outline { background: #fff; color: var(--danger); border: 1px solid #fca5a5; }
   .btn-danger-active { background: var(--danger); color: #fff; border: 1px solid var(--danger); }
@@ -270,6 +278,19 @@
     border: 1px solid #bfdbfe;
     border-radius: var(--radius);
     padding: 14px 16px;
+    margin-bottom: 16px;
+  }
+
+  .team-selector-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    background: #eef2ff;
+    border: 1px solid #c7d2fe;
+    border-radius: var(--radius);
+    padding: 12px 15px;
     margin-bottom: 16px;
   }
 
@@ -349,11 +370,13 @@
   .pill-active { background: #e0f2fe; color: #075985; }
   .pill-done { background: #dcfce7; color: #166534; }
   .pill-inactive { background: #f1f5f9; color: #475569; }
+  .pill-lead { background: #ede9fe; color: #5b21b6; }
+  .pill-team { background: #e0e7ff; color: #3730a3; }
 
   .section-heading {
     font-size: 15.5px;
     font-weight: 800;
-    margin: 20px 0 10px;
+    margin: 22px 0 10px;
     color: var(--text);
   }
 
@@ -453,7 +476,7 @@
   <div class="header">
     <div>
       <h1>متتبع الحضور والغياب</h1>
-      <p id="headerSubtitle">تسجيل الدخول بحساب الموظف أو المدير</p>
+      <p id="headerSubtitle">تسجيل الدخول بحساب الموظف أو مدير الجروب أو الإدارة العليا</p>
     </div>
     <div class="header-badges">
       <span class="stage-pill" id="stagePill">الحالة: بانتظار تسجيل الدخول</span>
@@ -692,16 +715,29 @@
     </div>
   </div>
 
-  <!-- 3. لوحة تحكم المدير -->
+  <!-- 3. لوحة تحكم الإدارة (الإدارة العليا + مدير الجروب) -->
   <div id="adminView" class="hidden">
-    <div class="welcome-bar">
+    <div class="welcome-bar" id="adminWelcomeBar">
       <div>
-        <div class="welcome-title" id="adminWelcomeText">لوحة متابعة المدير</div>
+        <div class="welcome-title" id="adminWelcomeText">لوحة متابعة الإدارة</div>
         <div class="welcome-meta" id="adminDateMeta">متابعة حضور اليوم وتصدير تقارير Excel وإدارة المساحة</div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button type="button" class="btn-outline sm-btn" onclick="loadAdminData()">تحديث البيانات</button>
         <button type="button" class="btn-danger-outline sm-btn" onclick="logout()">تسجيل خروج</button>
+      </div>
+    </div>
+
+    <!-- شريط اختيار الجروب (يظهر للإدارة العليا فقط) -->
+    <div id="superAdminTeamBar" class="team-selector-bar hidden">
+      <div>
+        <div style="font-weight:800; font-size:14px; color:#3730a3;">نطاق العرض للإدارة العليا</div>
+        <div class="hint" style="margin:2px 0 0;">اختر "جميع جروبات الشركة" للاطلاع الشامل أو حدد جروباً معيناً لمتابعة تفاصيله</div>
+      </div>
+      <div style="min-width:230px;">
+        <select id="adminTeamFilterSelect" onchange="onSuperAdminTeamChange()">
+          <option value="all">جميع جروبات الشركة (الكل)</option>
+        </select>
       </div>
     </div>
 
@@ -739,6 +775,57 @@
 
     <div id="liveEmployeesList" class="live-list"></div>
 
+    <!-- قسم الإدارة العليا الحصري: إدارة الجروبات + إضافة مديري الجروبات -->
+    <div id="superAdminControlPanel" class="hidden">
+      <div class="section-heading">صلاحيات الإدارة العليا: إدارة الجروبات ومديري الجروبات</div>
+
+      <!-- 1. إضافة جروب جديد وعرض الجروبات -->
+      <div class="section-box indigo-box">
+        <label style="font-size:14.5px; color:#3730a3;">أولاً: إضافة جروب / تيم جديد للشركة</label>
+        <span class="hint">أنشئ جروباً جديداً ليتم ربط مدير جروب وموظفين به.</span>
+        <div class="grid-2" style="align-items:end;">
+          <div class="field" style="margin-bottom:0;">
+            <label for="newGroupName">اسم الجروب الجديد</label>
+            <input type="text" id="newGroupName" placeholder="مثال: جروب الحسابات، جروب المراجعة، جروب المبيعات..." />
+          </div>
+          <div>
+            <button type="button" class="btn-indigo sm-btn" id="addGroupBtn" onclick="addNewGroup()">+ إضافة جروب جديد</button>
+          </div>
+        </div>
+        <div id="groupsMgmtList" style="margin-top:14px;"></div>
+      </div>
+
+      <!-- 2. إضافة حساب مدير جروب جديد -->
+      <div class="section-box indigo-box">
+        <label style="font-size:14.5px; color:#3730a3;">ثانياً: إضافة حساب مدير جروب جديد</label>
+        <span class="hint">أنشئ حساباً لمدير جروب وحدد الجروب الذي سيشرف عليه؛ سيتمكن من متابعة موظفي جروبه وإدارتهم فقط.</span>
+        <div class="grid-4">
+          <div class="field" style="margin-bottom:0;">
+            <label for="newLeadName">اسم مدير الجروب</label>
+            <input type="text" id="newLeadName" placeholder="مثال: أ. كريم حسن" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="newLeadTeam">الجروب التابع له</label>
+            <select id="newLeadTeam">
+              <option value="">اختر الجروب...</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="newLeadUsername">اسم المستخدم (Username)</label>
+            <input type="text" id="newLeadUsername" placeholder="مثال: karim.lead" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="newLeadPassword">كلمة المرور (Password)</label>
+            <input type="text" id="newLeadPassword" placeholder="أدخل كلمة مرور" />
+          </div>
+        </div>
+        <div class="actions" style="margin-top:12px; margin-bottom:14px;">
+          <button type="button" class="btn-indigo sm-btn" id="addLeadBtn" onclick="addTeamLeadAccount()">+ إنشاء حساب مدير جروب</button>
+        </div>
+        <div id="teamLeadsMgmtList"></div>
+      </div>
+    </div>
+
     <div class="section-heading">التقارير الشهرية وإدارة المساحة (Excel)</div>
     <div class="admin-summary-box">
       <div>
@@ -752,10 +839,16 @@
 
     <div class="section-heading">إدارة الموظفين (إضافة / تغيير كلمة المرور / إيقاف / حذف)</div>
     <div class="section-box">
-      <div class="grid-3">
+      <div class="grid-4" id="addEmpFormGrid">
         <div class="field" style="margin-bottom:0;">
           <label for="newEmpName">اسم الموظف</label>
           <input type="text" id="newEmpName" placeholder="مثال: أحمد محمود" />
+        </div>
+        <div class="field" style="margin-bottom:0;" id="newEmpTeamWrap">
+          <label for="newEmpTeam">الجروب / التيم</label>
+          <select id="newEmpTeam">
+            <option value="">بدون جروب</option>
+          </select>
         </div>
         <div class="field" style="margin-bottom:0;">
           <label for="newEmpUsername">اسم المستخدم (Username)</label>
@@ -774,6 +867,26 @@
   </div>
 
   <div id="status"></div>
+</div>
+
+<!-- نافذة تأكيد الانصراف المبكر (قبل 5:00 مساءً) -->
+<div id="earlyCheckoutModal" class="modal-backdrop hidden" onclick="if(event.target===this) cancelEarlyCheckout()">
+  <div class="modal-card" style="max-width:440px;">
+    <div class="modal-header">
+      <div>
+        <h3 class="modal-title">تأكيد الانصراف المبكر</h3>
+        <div class="modal-sub" id="earlyCheckoutSub">الوقت الحالي قبل الساعة 05:00 مساءً</div>
+      </div>
+      <button type="button" class="btn-outline sm-btn" onclick="cancelEarlyCheckout()">إغلاق</button>
+    </div>
+    <div class="detail-block" style="margin-bottom:16px;">
+      <div class="detail-val" id="earlyCheckoutMsg">أنت على وشك تسجيل الانصراف قبل الساعة 5:00 مساءً. هل أنت متأكد من إتمام الانصراف الآن؟</div>
+    </div>
+    <div class="actions" style="margin-top:0; justify-content:flex-end;">
+      <button type="button" class="btn-outline" onclick="cancelEarlyCheckout()">تراجع</button>
+      <button type="button" class="btn-teal" id="confirmEarlyCheckoutBtn" onclick="confirmEarlyCheckoutAction()">نعم، تأكيد الانصراف</button>
+    </div>
+  </div>
 </div>
 
 <!-- نافذة تفاصيل سجل الموظف لليوم -->
@@ -795,7 +908,10 @@
   const VAPID_PUBLIC_KEY = "BIj9WsWneiZOCaGBiRYOSL61nkO1_1vpAdbS1fgK8LUNKVkaEGAB_EDl_Vx78mTxdvhmAcnbsehAduFnsQXAyhQ";
   const SUPABASE_KEY = "sb_publishable_v0oaMQ9YTCRFLoe9dUKMdg_92VvsT05";
   const REMINDER_START_HOUR = 18; // 6:00 PM
-  const SESSION_STORAGE_KEY = "attendance_saved_session_v1";
+  const SESSION_STORAGE_KEY = "attendance_saved_session_v2";
+  const AUTO_EMPTY_LOG_KEY = "auto_empty_log_last_run_date_v1";
+
+  const SUPER_ADMIN_NAMES = ["علي عبدالسلام", "محمد عبدالسلام", "أ.علي عبدالسلام", "أ.محمد عبدالسلام", "أ. علي عبدالسلام", "أ. محمد عبدالسلام"];
 
   const HEADERS = {
     "apikey": SUPABASE_KEY,
@@ -823,12 +939,19 @@
   let isAbsent = false;
   let existingRecord = null;
   let lastReminderKey = null;
+
+  let adminTeamsList = [];
+  let adminTeamsMap = {};
+  let adminAllUsersList = [];
+  let adminManagersTableList = [];
+  let adminAllLogsRaw = [];
   let adminLogsCache = [];
   let adminAllEmployeesList = [];
   let adminActiveEmployeesList = [];
   let adminEmployeesMap = {};
   let adminTodayStatusRows = [];
   let currentAdminFilter = "all";
+  let selectedSuperAdminTeamId = "all";
   let myLeavePeriods = [];
 
   const TIME_FIELDS = ["checkIn", "checkOut", "permFrom", "permTo", "otFrom", "otTo"];
@@ -875,6 +998,15 @@
     return `${y}-${m}-${d}`;
   }
 
+  function getLocalYesterdayStr() {
+    const now = new Date();
+    now.setDate(now.getDate() - 1);
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
   function formatDateLocal(dateObj) {
     const y = dateObj.getFullYear();
     const m = String(dateObj.getMonth() + 1).padStart(2, "0");
@@ -905,7 +1037,14 @@
     const adminDateEl = document.getElementById("adminDateMeta");
     if (workDateEl) workDateEl.value = today;
     if (welcomeDateEl) welcomeDateEl.textContent = `تاريخ اليوم: ${today}`;
-    if (adminDateEl) adminDateEl.textContent = `متابعة حضور اليوم (${today}) وتصدير تقارير Excel وإدارة المساحة`;
+    if (adminDateEl && currentUser) {
+      if (currentUser.role === "super_admin") {
+        adminDateEl.textContent = `الإدارة العليا — متابعة شاملة لجميع جروبات الشركة ليوم (${today})`;
+      } else if (currentUser.role === "team_lead") {
+        const teamName = adminTeamsMap[currentUser.team_id] || "الجروب";
+        adminDateEl.textContent = `مدير جروب (${teamName}) — متابعة حضور اليوم (${today}) وتقارير الجروب`;
+      }
+    }
     return today;
   }
 
@@ -942,9 +1081,77 @@
     return text ? JSON.parse(text) : null;
   }
 
-  /* --- إجازات متعددة الأيام (إرسال تلقائي) --- */
-  function buildAbsentPayload(employeeId, workDate, reason) {
-    return {
+  async function autoPopulateEmptyYesterdayLogs() {
+    const today = getLocalTodayStr();
+    const yesterday = getLocalYesterdayStr();
+    try {
+      if (localStorage.getItem(AUTO_EMPTY_LOG_KEY) === today) return;
+    } catch (_) {}
+
+    try {
+      const [emps, yLogs, yLeaves] = await Promise.all([
+        sbFetch("employees?is_active=eq.true&select=id,name,role,team_id"),
+        sbFetch(`attendance_logs?work_date=eq.${encodeURIComponent(yesterday)}&select=employee_id`),
+        sbFetch(`leave_periods?start_date=lte.${encodeURIComponent(yesterday)}&end_date=gte.${encodeURIComponent(yesterday)}&select=employee_id,reason`).catch(() => [])
+      ]);
+
+      if (!Array.isArray(emps) || emps.length === 0) return;
+
+      const existingIds = new Set((Array.isArray(yLogs) ? yLogs : []).map(r => r.employee_id));
+      const leaveByEmp = {};
+      (Array.isArray(yLeaves) ? yLeaves : []).forEach(lp => {
+        leaveByEmp[lp.employee_id] = lp.reason || "إجازة مسجلة";
+      });
+
+      const missingPayloads = [];
+      emps.forEach(emp => {
+        if (emp.role === "super_admin") return;
+        if (existingIds.has(emp.id)) return;
+
+        if (leaveByEmp[emp.id]) {
+          missingPayloads.push(buildAbsentPayload(emp.id, yesterday, leaveByEmp[emp.id], emp.name, emp.team_id || null));
+        } else {
+          missingPayloads.push({
+            employee_id: emp.id,
+            name: emp.name,
+            work_date: yesterday,
+            is_absent: false,
+            absence_reason: null,
+            check_in: null,
+            check_out: null,
+            daily_summary: null,
+            has_permission: false,
+            perm_from: null,
+            perm_to: null,
+            perm_reason: null,
+            has_overtime: false,
+            ot_from: null,
+            ot_to: null,
+            ot_reason: null,
+            task_done: null,
+            updated_at: new Date().toISOString()
+          });
+        }
+      });
+
+      if (missingPayloads.length > 0) {
+        await sbFetch("attendance_logs?on_conflict=employee_id,work_date", {
+          method: "POST",
+          headers: {
+            "Prefer": "resolution=ignore-duplicates,return=representation"
+          },
+          body: JSON.stringify(missingPayloads)
+        });
+      }
+
+      try {
+        localStorage.setItem(AUTO_EMPTY_LOG_KEY, today);
+      } catch (_) {}
+    } catch (_) {}
+  }
+
+  function buildAbsentPayload(employeeId, workDate, reason, empName = null, _teamId = null) {
+    const obj = {
       employee_id: employeeId,
       work_date: workDate,
       is_absent: true,
@@ -963,11 +1170,13 @@
       task_done: null,
       updated_at: new Date().toISOString()
     };
+    if (empName) obj.name = empName;
+    return obj;
   }
 
-  async function upsertAbsentForDates(employeeId, datesArr, reason) {
+  async function upsertAbsentForDates(employeeId, datesArr, reason, empName = null, teamId = null) {
     if (!Array.isArray(datesArr) || datesArr.length === 0) return;
-    const payloads = datesArr.map(d => buildAbsentPayload(employeeId, d, reason));
+    const payloads = datesArr.map(d => buildAbsentPayload(employeeId, d, reason, empName, teamId));
     await sbFetch("attendance_logs?on_conflict=employee_id,work_date", {
       method: "POST",
       headers: {
@@ -990,11 +1199,9 @@
 
       const activeTodayLeave = myLeavePeriods.find(lp => lp.start_date <= today && lp.end_date >= today);
       if (activeTodayLeave) {
-        await upsertAbsentForDates(currentUser.id, [today], activeTodayLeave.reason);
+        await upsertAbsentForDates(currentUser.id, [today], activeTodayLeave.reason, currentUser.name, currentUser.team_id || null);
       }
-    } catch (_) {
-      // إذا لم يُنشأ جدول leave_periods بعد لا نكسر الدخول الأساسي
-    }
+    } catch (_) {}
   }
 
   function renderMyLeavePeriods() {
@@ -1055,7 +1262,7 @@
         })
       });
 
-      await upsertAbsentForDates(currentUser.id, datesList, reasonVal);
+      await upsertAbsentForDates(currentUser.id, datesList, reasonVal, currentUser.name, currentUser.team_id || null);
 
       const today = getLocalTodayStr();
       if (datesList.includes(today)) {
@@ -1075,7 +1282,7 @@
       await loadMyLeavePeriodsAndSyncToday();
       showStatus(`تم حفظ فترة الإجازة (${startVal} إلى ${endVal}) ورفع سجل الغياب تلقائياً لـ ${datesList.length} يوم.`, true);
     } catch (err) {
-      showStatus("تعذر حفظ فترة الإجازة (تأكد من إنشاء جدول leave_periods في Supabase): " + err.message, false);
+      showStatus("تعذر حفظ فترة الإجازة: " + err.message, false);
     } finally {
       btn.disabled = false;
       btn.textContent = "حفظ وتوليد غياب الفترة تلقائياً";
@@ -1102,7 +1309,14 @@
       );
       if (!Array.isArray(periods) || periods.length === 0) return;
 
-      const payloads = periods.map(lp => buildAbsentPayload(lp.employee_id, todayStr, lp.reason));
+      const userById = {};
+      adminAllUsersList.forEach(u => { userById[u.id] = u; });
+
+      const payloads = periods.map(lp => {
+        const u = userById[lp.employee_id];
+        return buildAbsentPayload(lp.employee_id, todayStr, lp.reason, u ? u.name : null, u ? (u.team_id || null) : null);
+      });
+
       await sbFetch("attendance_logs?on_conflict=employee_id,work_date", {
         method: "POST",
         headers: {
@@ -1113,7 +1327,6 @@
     } catch (_) {}
   }
 
-  /* --- نظام التذكير المسائي للموظف --- */
   function isReportPendingToday() {
     if (!currentUser || currentUser.role !== "employee") return false;
     if (existingRecord && existingRecord.is_absent) return false;
@@ -1202,8 +1415,15 @@
       pill.style.color = "#334155";
       return;
     }
-    if (currentUser.role === "manager") {
-      pill.textContent = `وضع المدير: ${currentUser.name}`;
+    if (currentUser.role === "super_admin") {
+      const cleanExecName = String(currentUser.name || "").replace(/^(أ\.?\s*)/, "");
+      pill.textContent = `الإدارة العليا: أ / ${cleanExecName}`;
+      pill.style.background = "#e0e7ff";
+      pill.style.color = "#3730a3";
+      return;
+    }
+    if (currentUser.role === "team_lead") {
+      pill.textContent = `مدير جروب: ${currentUser.name}`;
       pill.style.background = "#ede9fe";
       pill.style.color = "#5b21b6";
       return;
@@ -1227,7 +1447,11 @@
     }
   }
 
-  /* --- تسجيل الدخول واستئناف البدء --- */
+  function isSuperAdminName(name) {
+    const clean = String(name || "").replace(/\s+/g, " ").trim();
+    return SUPER_ADMIN_NAMES.some(n => clean.includes(n));
+  }
+
   async function handleLogin(isAutoLogin = false) {
     const username = document.getElementById("loginUsername").value.trim();
     const password = document.getElementById("loginPassword").value.trim();
@@ -1244,44 +1468,84 @@
     loginBtn.textContent = isAutoLogin ? "جاري استئناف الجلسة..." : "جاري التحقق...";
 
     try {
-      const managers = await sbFetch(
-        `managers?username=eq.${encodeURIComponent(username)}&password=eq.${encodeURIComponent(password)}&is_active=eq.true&select=id,name,username`
-      );
+      await autoPopulateEmptyYesterdayLogs();
 
-      if (Array.isArray(managers) && managers.length > 0) {
-        saveUserSession({ username, password });
+      let topMgmt = await sbFetch(
+        `top_management?username=eq.${encodeURIComponent(username)}&password=eq.${encodeURIComponent(password)}&is_active=eq.true&select=id,name,username`
+      ).catch(() => []);
+
+      if (!Array.isArray(topMgmt) || topMgmt.length === 0) {
+        topMgmt = await sbFetch(
+          `top_management?username=ilike.${encodeURIComponent(username)}&password=eq.${encodeURIComponent(password)}&is_active=eq.true&select=id,name,username`
+        ).catch(() => []);
+      }
+
+      if (Array.isArray(topMgmt) && topMgmt.length > 0) {
+        const exec = topMgmt[0];
+        saveUserSession({ username: exec.username || username, password });
 
         currentUser = {
-          role: "manager",
-          id: managers[0].id,
-          name: managers[0].name,
-          username: managers[0].username
+          role: "super_admin",
+          id: exec.id,
+          name: exec.name,
+          username: exec.username,
+          team_id: null
         };
-        document.getElementById("loginView").classList.add("hidden");
-        document.getElementById("employeeView").classList.add("hidden");
-        document.getElementById("adminView").classList.remove("hidden");
-        document.getElementById("headerNotifyBtn").classList.add("hidden");
-        document.getElementById("headerSubtitle").textContent = "لوحة تحكم المدير — متابعة اليوم وتقارير Excel وإدارة المساحة والموظفين";
-        document.getElementById("adminWelcomeText").textContent = `مرحباً بك أ / ${currentUser.name}`;
-        updateStageBadge(null);
-        evaluateEveningReminder(false);
-        showStatus(`تم استئناف جلسة المدير (${currentUser.name}) بنجاح.`, true);
-        await loadAdminData();
+        await enterAdminDashboard(isAutoLogin);
+        return;
+      }
+
+      const managers = await sbFetch(
+        `managers?username=eq.${encodeURIComponent(username)}&password=eq.${encodeURIComponent(password)}&is_active=eq.true&select=*`
+      ).catch(() => []);
+
+      if (Array.isArray(managers) && managers.length > 0) {
+        const mgr = managers[0];
+        saveUserSession({ username, password });
+
+        const resolvedRole = (mgr.role === "team_lead" && mgr.team_id) ? "team_lead" : "super_admin";
+        currentUser = {
+          role: resolvedRole,
+          id: mgr.id,
+          name: mgr.name,
+          username: mgr.username,
+          team_id: mgr.team_id || null
+        };
+        await enterAdminDashboard(isAutoLogin);
         return;
       }
 
       const employees = await sbFetch(
-        `employees?username=eq.${encodeURIComponent(username)}&password=eq.${encodeURIComponent(password)}&is_active=eq.true&select=id,name,username`
+        `employees?username=eq.${encodeURIComponent(username)}&password=eq.${encodeURIComponent(password)}&is_active=eq.true&select=*`
       );
 
       if (Array.isArray(employees) && employees.length > 0) {
+        const emp = employees[0];
         saveUserSession({ username, password });
+
+        let empRole = String(emp.role || "employee").trim().toLowerCase();
+        if (isSuperAdminName(emp.name)) {
+          empRole = "super_admin";
+        }
+
+        if (empRole === "super_admin" || empRole === "team_lead") {
+          currentUser = {
+            role: empRole,
+            id: emp.id,
+            name: emp.name,
+            username: emp.username,
+            team_id: emp.team_id || null
+          };
+          await enterAdminDashboard(isAutoLogin);
+          return;
+        }
 
         currentUser = {
           role: "employee",
-          id: employees[0].id,
-          name: employees[0].name,
-          username: employees[0].username
+          id: emp.id,
+          name: emp.name,
+          username: emp.username,
+          team_id: emp.team_id || null
         };
         document.getElementById("loginView").classList.add("hidden");
         document.getElementById("adminView").classList.add("hidden");
@@ -1328,13 +1592,60 @@
     }
   }
 
+  async function enterAdminDashboard(isAutoLogin = false) {
+    document.getElementById("loginView").classList.add("hidden");
+    document.getElementById("employeeView").classList.add("hidden");
+    document.getElementById("adminView").classList.remove("hidden");
+    document.getElementById("headerNotifyBtn").classList.add("hidden");
+
+    const welcomeBar = document.getElementById("adminWelcomeBar");
+    const superTeamBar = document.getElementById("superAdminTeamBar");
+    const superControlPanel = document.getElementById("superAdminControlPanel");
+    const newEmpTeamWrap = document.getElementById("newEmpTeamWrap");
+    const addEmpFormGrid = document.getElementById("addEmpFormGrid");
+
+    if (currentUser.role === "super_admin") {
+      selectedSuperAdminTeamId = "all";
+      welcomeBar.classList.add("super-admin-bar");
+      superTeamBar.classList.remove("hidden");
+      superControlPanel.classList.remove("hidden");
+      newEmpTeamWrap.classList.remove("hidden");
+      addEmpFormGrid.className = "grid-4";
+      document.getElementById("headerSubtitle").textContent = "لوحة الإدارة العليا — الاطلاع الشامل على جميع جروبات الشركة وإدارة الجروبات والمديرين";
+      const cleanExecName = String(currentUser.name || "").replace(/^(أ\.?\s*)/, "");
+      document.getElementById("adminWelcomeText").textContent = `مرحباً بك أ / ${cleanExecName} (الإدارة العليا)`;
+    } else {
+      selectedSuperAdminTeamId = currentUser.team_id || "none";
+      welcomeBar.classList.remove("super-admin-bar");
+      superTeamBar.classList.add("hidden");
+      superControlPanel.classList.add("hidden");
+      newEmpTeamWrap.classList.add("hidden");
+      addEmpFormGrid.className = "grid-3";
+      document.getElementById("headerSubtitle").textContent = "لوحة مدير الجروب — متابعة حضور موظفي الجروب وتصدير التقارير وإدارة أعضاء الجروب";
+      document.getElementById("adminWelcomeText").textContent = `مرحباً بك أ / ${currentUser.name} (مدير جروب)`;
+    }
+
+    updateStageBadge(null);
+    evaluateEveningReminder(false);
+    await loadAdminData();
+    syncLockedTodayDate();
+
+    if (isAutoLogin) {
+      showStatus(`تم استئناف الجلسة (${currentUser.name}) بنجاح.`, true);
+    } else {
+      showStatus(`تم تسجيل الدخول بنجاح (${currentUser.name}).`, true);
+    }
+  }
+
   function logout() {
     clearUserSession();
     closeEmpDetailModal();
     currentUser = null;
     existingRecord = null;
     adminLogsCache = [];
+    adminAllLogsRaw = [];
     myLeavePeriods = [];
+    selectedSuperAdminTeamId = "all";
     clearFormFields();
     document.getElementById("myLeavePeriodsList").innerHTML = "";
     document.getElementById("hasMultiLeave").checked = false;
@@ -1345,12 +1656,11 @@
     document.getElementById("headerNotifyBtn").classList.add("hidden");
     document.getElementById("reminderBanner").classList.remove("show");
     document.getElementById("loginView").classList.remove("hidden");
-    document.getElementById("headerSubtitle").textContent = "تسجيل الدخول بحساب الموظف أو المدير";
+    document.getElementById("headerSubtitle").textContent = "تسجيل الدخول بحساب الموظف أو مدير الجروب أو الإدارة العليا";
     updateStageBadge(null);
     clearStatus();
   }
 
-  /* --- أدوات نموذج الموظف --- */
   function applyAbsentState(absent) {
     isAbsent = !!absent;
     const btn = document.getElementById("absentBtn");
@@ -1467,12 +1777,52 @@
     document.getElementById(boxId).classList.toggle("open", checked);
   }
 
+  const EARLY_CHECKOUT_HOUR = 17;
+  let pendingEarlyCheckoutCallback = null;
+
+  function isBeforeFivePm(dateObj = new Date()) {
+    return dateObj.getHours() < EARLY_CHECKOUT_HOUR;
+  }
+
+  function openEarlyCheckoutModal(timeStr, onConfirm) {
+    pendingEarlyCheckoutCallback = onConfirm;
+    const subEl = document.getElementById("earlyCheckoutSub");
+    const msgEl = document.getElementById("earlyCheckoutMsg");
+    if (subEl) subEl.textContent = `الوقت المحدد: ${timeStr} (قبل 17:00 / 5:00 مساءً)`;
+    if (msgEl) msgEl.textContent = `أنت تقوم بتسجيل الانصراف عند الساعة ${timeStr} وهو قبل الساعة 5:00 مساءً. هل تؤكد تسجيل الانصراف الآن؟`;
+    document.getElementById("earlyCheckoutModal").classList.remove("hidden");
+  }
+
+  function cancelEarlyCheckout() {
+    pendingEarlyCheckoutCallback = null;
+    document.getElementById("earlyCheckoutModal").classList.add("hidden");
+  }
+
+  async function confirmEarlyCheckoutAction() {
+    const cb = pendingEarlyCheckoutCallback;
+    cancelEarlyCheckout();
+    if (typeof cb === "function") {
+      await cb();
+    }
+  }
+
   function setNow(inputId) {
     if (isAbsent) return;
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, "0");
     const mm = String(now.getMinutes()).padStart(2, "0");
-    setTimeValue(inputId, `${hh}:${mm}`);
+    const formatted = `${hh}:${mm}`;
+
+    if (inputId === "checkOut" && isBeforeFivePm(now)) {
+      openEarlyCheckoutModal(formatted, () => {
+        setTimeValue("checkOut", formatted);
+        evaluateEveningReminder(false);
+        showStatus(`تم تحديد وقت الانصراف (${formatted}) بعد التأكيد؛ لا تنسَ الضغط على حفظ لتحديث السجل.`, true);
+      });
+      return;
+    }
+
+    setTimeValue(inputId, formatted);
     evaluateEveningReminder(false);
   }
 
@@ -1530,7 +1880,22 @@
       showStatus("الموظف محدد كغائب اليوم؛ اضغط على «حفظ / تحديث السجل» لحفظ الغياب وسببه.", false);
       return;
     }
-    setNow("checkOut");
+
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    const formatted = `${hh}:${mm}`;
+
+    if (isBeforeFivePm(now)) {
+      openEarlyCheckoutModal(formatted, async () => {
+        setTimeValue("checkOut", formatted);
+        evaluateEveningReminder(false);
+        await saveRecord(false);
+      });
+      return;
+    }
+
+    setTimeValue("checkOut", formatted);
     await saveRecord(false);
   }
 
@@ -1563,9 +1928,10 @@
     const hasPerm = document.getElementById("hasPermission").checked;
 
     const payload = isAbsent
-      ? buildAbsentPayload(currentUser.id, workDateVal, absenceReasonVal)
+      ? buildAbsentPayload(currentUser.id, workDateVal, absenceReasonVal, currentUser.name, currentUser.team_id || null)
       : {
           employee_id: currentUser.id,
+          name: currentUser.name,
           work_date: workDateVal,
           is_absent: false,
           absence_reason: null,
@@ -1662,7 +2028,197 @@
 
   document.getElementById("notifyBtn").onclick = subscribeEmployeeToPush;
 
-  /* --- متابعة اليوم اللحظية في صفحة المدير --- */
+  function populateTeamDropdowns() {
+    const teamFilterSel = document.getElementById("adminTeamFilterSelect");
+    const newLeadTeamSel = document.getElementById("newLeadTeam");
+    const newEmpTeamSel = document.getElementById("newEmpTeam");
+
+    const optionsHtml = adminTeamsList.map(t =>
+      `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`
+    ).join("");
+
+    if (teamFilterSel) {
+      const prev = selectedSuperAdminTeamId || "all";
+      teamFilterSel.innerHTML = `<option value="all">جميع جروبات الشركة (الكل)</option>` + optionsHtml;
+      teamFilterSel.value = prev;
+    }
+    if (newLeadTeamSel) {
+      newLeadTeamSel.innerHTML = `<option value="">اختر الجروب...</option>` + optionsHtml;
+    }
+    if (newEmpTeamSel) {
+      newEmpTeamSel.innerHTML = `<option value="">بدون جروب محدد</option>` + optionsHtml;
+    }
+  }
+
+  function onSuperAdminTeamChange() {
+    const sel = document.getElementById("adminTeamFilterSelect");
+    selectedSuperAdminTeamId = sel ? sel.value : "all";
+    applyAdminScopeAndRender();
+  }
+
+  async function addNewGroup() {
+    if (!currentUser || currentUser.role !== "super_admin") return;
+    const inputEl = document.getElementById("newGroupName");
+    const groupName = inputEl.value.trim();
+
+    if (!groupName) {
+      showStatus("يرجى إدخال اسم الجروب الجديد أولاً.", false);
+      return;
+    }
+
+    const btn = document.getElementById("addGroupBtn");
+    btn.disabled = true;
+    btn.textContent = "جاري الإضافة...";
+
+    try {
+      await sbFetch("teams", {
+        method: "POST",
+        headers: { "Prefer": "return=representation" },
+        body: JSON.stringify({ name: groupName })
+      });
+
+      inputEl.value = "";
+      showStatus(`تم إنشاء الجروب (${groupName}) بنجاح.`, true);
+      await loadAdminData();
+    } catch (err) {
+      showStatus("تعذر إضافة الجروب (تأكد من إنشاء جدول teams في Supabase): " + err.message, false);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "+ إضافة جروب جديد";
+    }
+  }
+
+  async function deleteGroup(teamId) {
+    if (!currentUser || currentUser.role !== "super_admin") return;
+    const teamName = adminTeamsMap[teamId] || "الجروب";
+    if (!confirm(`هل تريد حذف (${teamName})؟\nملاحظة: يجب أن لا يكون مرتبطاً بموظفين أو سجلات تمنع الحذف.`)) return;
+
+    try {
+      await sbFetch(`teams?id=eq.${encodeURIComponent(teamId)}`, { method: "DELETE" });
+      if (selectedSuperAdminTeamId === teamId) selectedSuperAdminTeamId = "all";
+      showStatus(`تم حذف (${teamName}) بنجاح.`, true);
+      await loadAdminData();
+    } catch (err) {
+      showStatus("تعذر حذف الجروب (تأكد من نقل أو فك ارتباط الموظفين به أولاً): " + err.message, false);
+    }
+  }
+
+  async function addTeamLeadAccount() {
+    if (!currentUser || currentUser.role !== "super_admin") return;
+    const nameEl = document.getElementById("newLeadName");
+    const teamEl = document.getElementById("newLeadTeam");
+    const userEl = document.getElementById("newLeadUsername");
+    const passEl = document.getElementById("newLeadPassword");
+
+    const name = nameEl.value.trim();
+    const teamId = teamEl.value;
+    const username = userEl.value.trim();
+    const password = passEl.value.trim();
+
+    if (!name || !teamId || !username || !password) {
+      showStatus("يرجى إدخال اسم مدير الجروب واختيار الجروب واسم المستخدم وكلمة المرور.", false);
+      return;
+    }
+
+    const btn = document.getElementById("addLeadBtn");
+    btn.disabled = true;
+    btn.textContent = "جاري الإنشاء...";
+
+    try {
+      const createdRows = await sbFetch("employees", {
+        method: "POST",
+        headers: { "Prefer": "return=representation" },
+        body: JSON.stringify({
+          name,
+          username,
+          password,
+          pin: "0000",
+          role: "team_lead",
+          team_id: teamId,
+          is_active: true
+        })
+      });
+
+      const created = Array.isArray(createdRows) ? createdRows[0] : createdRows;
+      if (created && created.role !== "team_lead") {
+        showStatus(`تنبيه: تم إنشاء الحساب (${name}) ولكن قاعدة البيانات أعادت role = "${created.role || "فارغ"}" بدلاً من team_lead.`, false);
+        await loadAdminData();
+        return;
+      }
+
+      nameEl.value = "";
+      teamEl.value = "";
+      userEl.value = "";
+      passEl.value = "";
+      showStatus(`تم إنشاء حساب مدير الجروب (${name}) وربطه بجروب (${adminTeamsMap[teamId] || ""}) بنجاح.`, true);
+      await loadAdminData();
+    } catch (err) {
+      showStatus("تعذر إنشاء حساب مدير الجروب: " + err.message, false);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "+ إنشاء حساب مدير جروب";
+    }
+  }
+
+  function renderSuperAdminGroupsAndLeads() {
+    if (!currentUser || currentUser.role !== "super_admin") return;
+
+    const groupsContainer = document.getElementById("groupsMgmtList");
+    if (!adminTeamsList.length) {
+      groupsContainer.innerHTML = '<div class="hint">لا توجد جروبات مسجلة بعد. أضف أول جروب من الأعلى.</div>';
+    } else {
+      groupsContainer.innerHTML = adminTeamsList.map(t => {
+        const leads = adminAllUsersList.filter(u => u.role === "team_lead" && u.team_id === t.id);
+        const membersCount = adminAllUsersList.filter(u => (u.role === "employee" || !u.role) && u.team_id === t.id).length;
+        const leadNames = leads.length ? leads.map(l => l.name).join("، ") : "لم يُعيَّن مدير بعد";
+        return `
+          <div class="emp-mgmt-row">
+            <div>
+              <div class="live-emp-name"><span dir="auto">${escapeHtml(t.name)}</span> <span class="status-pill pill-team" dir="rtl" style="margin-right:6px; display:inline-block;">${membersCount} موظف</span></div>
+              <div class="live-emp-sub">مدير الجروب: ${escapeHtml(leadNames)}</div>
+            </div>
+            <div class="emp-mgmt-actions">
+              <button type="button" class="btn-outline sm-btn" onclick="document.getElementById('adminTeamFilterSelect').value='${t.id}'; onSuperAdminTeamChange();">عرض تقارير الجروب</button>
+              <button type="button" class="btn-danger-outline sm-btn" onclick="deleteGroup('${t.id}')">حذف الجروب</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    const leadsContainer = document.getElementById("teamLeadsMgmtList");
+    const teamLeads = adminAllUsersList.filter(u => u.role === "team_lead");
+    if (!teamLeads.length) {
+      leadsContainer.innerHTML = '<div class="hint">لا يوجد مديرو جروبات مضافون حتى الآن.</div>';
+    } else {
+      leadsContainer.innerHTML = teamLeads.map(lead => {
+        const active = lead.is_active !== false;
+        const tName = adminTeamsMap[lead.team_id] || "غير محدد";
+        const pillHtml = active
+          ? '<span class="status-pill pill-lead">مدير جروب (نشط)</span>'
+          : '<span class="status-pill pill-inactive">موقوف</span>';
+        const toggleBtnHtml = active
+          ? `<button type="button" class="warn-btn sm-btn" onclick="toggleEmployeeActive('${lead.id}', false)">إيقاف الحساب</button>`
+          : `<button type="button" class="btn-outline sm-btn" onclick="toggleEmployeeActive('${lead.id}', true)">إعادة تفعيل</button>`;
+
+        return `
+          <div class="emp-mgmt-row">
+            <div>
+              <div class="live-emp-name">${escapeHtml(lead.name)} <span class="status-pill pill-team" style="margin-right:6px;">${escapeHtml(tName)}</span></div>
+              <div class="live-emp-sub">اسم المستخدم: ${escapeHtml(lead.username || "---")}</div>
+            </div>
+            <div class="emp-mgmt-actions">
+              ${pillHtml}
+              <button type="button" class="btn-outline sm-btn" onclick="editEmployeePassword('${lead.id}')">تغيير كلمة المرور</button>
+              ${toggleBtnHtml}
+              <button type="button" class="btn-danger-outline sm-btn" onclick="deleteEmployeePermanently('${lead.id}')">حذف نهائي</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+  }
+
   function classifyEmployeeToday(emp, todayRec, nowHour) {
     if (!todayRec) {
       return {
@@ -1768,6 +2324,7 @@
       return {
         id: emp.id,
         name: emp.name,
+        teamName: adminTeamsMap[emp.team_id] || "",
         ...info
       };
     });
@@ -1808,7 +2365,11 @@
     container.innerHTML = filtered.map(item => `
       <div class="live-item" onclick="openEmpDetailModal('${item.id}')">
         <div>
-          <div class="live-emp-name">${escapeHtml(item.name)} <span class="live-emp-link-hint">← عرض التفاصيل</span></div>
+          <div class="live-emp-name">
+            ${escapeHtml(item.name)}
+            ${item.teamName && currentUser && currentUser.role === "super_admin" ? `<span class="status-pill pill-team" style="margin-right:6px;">${escapeHtml(item.teamName)}</span>` : ""}
+            <span class="live-emp-link-hint">← عرض التفاصيل</span>
+          </div>
           <div class="live-emp-sub">الحضور: ${item.checkInStr} • الانصراف: ${item.checkOutStr} • التقرير: ${escapeHtml(item.reportStatus)}</div>
         </div>
         <span class="status-pill ${item.badgeClass}">${escapeHtml(item.badgeText)}</span>
@@ -1826,7 +2387,7 @@
     const bodyEl = document.getElementById("detailModalBody");
 
     titleEl.textContent = row.name;
-    subEl.textContent = `التاريخ: ${getLocalTodayStr()} • الحالة الحالية: ${row.badgeText}`;
+    subEl.textContent = `التاريخ: ${getLocalTodayStr()}${row.teamName ? ` • الجروب: ${row.teamName}` : ""} • الحالة الحالية: ${row.badgeText}`;
 
     const rec = row.record;
     if (!rec) {
@@ -1909,15 +2470,22 @@
     document.getElementById("empDetailModal").classList.add("hidden");
   }
 
-  /* --- إدارة الموظفين للمدير --- */
   async function addEmployee() {
     const nameEl = document.getElementById("newEmpName");
     const userEl = document.getElementById("newEmpUsername");
     const passEl = document.getElementById("newEmpPassword");
+    const teamEl = document.getElementById("newEmpTeam");
 
     const name = nameEl.value.trim();
     const username = userEl.value.trim();
     const password = passEl.value.trim();
+
+    let assignedTeamId = null;
+    if (currentUser.role === "team_lead") {
+      assignedTeamId = currentUser.team_id || null;
+    } else if (currentUser.role === "super_admin") {
+      assignedTeamId = teamEl && teamEl.value ? teamEl.value : null;
+    }
 
     if (!name || !username || !password) {
       showStatus("يرجى إدخال اسم الموظف واسم المستخدم وكلمة المرور.", false);
@@ -1938,6 +2506,9 @@
           name,
           username,
           password,
+          pin: "0000",
+          role: "employee",
+          team_id: assignedTeamId,
           is_active: true
         })
       });
@@ -1945,10 +2516,11 @@
       nameEl.value = "";
       userEl.value = "";
       passEl.value = "";
+      if (teamEl) teamEl.value = "";
       showStatus(`تمت إضافة الموظف (${name}) بنجاح.`, true);
       await loadAdminData();
     } catch (err) {
-      showStatus("تعذر إضافة الموظف (تأكد من عدم تكرار اسم المستخدم): " + err.message, false);
+      showStatus("تعذر إضافة الموظف: " + err.message, false);
     } finally {
       btn.disabled = false;
       btn.textContent = "إضافة موظف جديد";
@@ -1956,10 +2528,10 @@
   }
 
   async function editEmployeePassword(empId) {
-    const emp = adminAllEmployeesList.find(e => e.id === empId);
+    const emp = adminAllUsersList.find(e => e.id === empId);
     if (!emp) return;
 
-    const nextPass = prompt(`أدخل كلمة المرور الجديدة للموظف (${emp.name}):`);
+    const nextPass = prompt(`أدخل كلمة المرور الجديدة للحساب (${emp.name}):`);
     if (nextPass === null) return;
     const trimmedPass = nextPass.trim();
     if (!trimmedPass) {
@@ -1980,8 +2552,8 @@
   }
 
   async function toggleEmployeeActive(empId, nextActive) {
-    const emp = adminAllEmployeesList.find(e => e.id === empId);
-    const label = emp ? emp.name : "الموظف";
+    const emp = adminAllUsersList.find(e => e.id === empId);
+    const label = emp ? emp.name : "الحساب";
     const actionText = nextActive ? "تفعيل" : "إيقاف";
 
     if (!confirm(`هل تريد ${actionText} حساب (${label})؟`)) return;
@@ -1994,20 +2566,20 @@
       showStatus(`تم ${actionText} حساب (${label}) بنجاح.`, true);
       await loadAdminData();
     } catch (err) {
-      showStatus("تعذر تحديث حالة الموظف: " + err.message, false);
+      showStatus("تعذر تحديث حالة الحساب: " + err.message, false);
     }
   }
 
   async function deleteEmployeePermanently(empId) {
-    const emp = adminAllEmployeesList.find(e => e.id === empId);
+    const emp = adminAllUsersList.find(e => e.id === empId);
     if (!emp) return;
 
     const ok1 = confirm(
-      `تحذير: سيتم حذف حساب الموظف (${emp.name}) نهائياً.\nملاحظة: إذا كانت له سجلات حضور مرتبطة في قاعدة البيانات فقد يتطلب الأمر حذف سجلاته أولاً أو الاكتفاء بإيقاف حسابه.`
+      `تحذير: سيتم حذف حساب (${emp.name}) نهائياً.\nملاحظة: إذا كانت له سجلات حضور مرتبطة في قاعدة البيانات فقد يتطلب الأمر حذف سجلاته أولاً أو الاكتفاء بإيقاف حسابه.`
     );
     if (!ok1) return;
 
-    const typed = prompt(`لتأكيد الحذف النهائي للموظف (${emp.name})، اكتب: حذف`);
+    const typed = prompt(`لتأكيد الحذف النهائي للحساب (${emp.name})، اكتب: حذف`);
     if ((typed || "").trim() !== "حذف") {
       showStatus("تم إلغاء الحذف لعدم مطابقة كلمة التأكيد.", false);
       return;
@@ -2022,22 +2594,42 @@
         method: "DELETE"
       });
 
-      showStatus(`تم حذف حساب الموظف (${emp.name}) نهائياً.`, true);
+      showStatus(`تم حذف حساب (${emp.name}) نهائياً.`, true);
       await loadAdminData();
     } catch (err) {
-      showStatus("تعذر حذف الموظف (قد توجد سجلات حضور مرتبطة به؛ يُنصح بإيقاف حسابه بدلاً من حذفه): " + err.message, false);
+      showStatus("تعذر حذف الحساب (قد توجد سجلات مرتبطة به؛ يُنصح بإيقاف الحساب بدلاً من حذفه): " + err.message, false);
+    }
+  }
+
+  async function updateEmployeeTeam(empId, nextTeamId) {
+    if (!currentUser || currentUser.role !== "super_admin") return;
+    const emp = adminAllUsersList.find(e => e.id === empId);
+    const empName = emp ? emp.name : "الموظف";
+    const resolvedTeamId = nextTeamId || null;
+    const teamLabel = resolvedTeamId ? (adminTeamsMap[resolvedTeamId] || "الجروب") : "بدون جروب";
+
+    try {
+      await sbFetch(`employees?id=eq.${encodeURIComponent(empId)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ team_id: resolvedTeamId })
+      });
+      showStatus(`تم تحديث جروب (${empName}) إلى: ${teamLabel}.`, true);
+      await loadAdminData();
+    } catch (err) {
+      showStatus("تعذر تحديث جروب الموظف: " + err.message, false);
     }
   }
 
   function renderEmployeesManagement() {
     const container = document.getElementById("employeesMgmtList");
     if (!adminAllEmployeesList.length) {
-      container.innerHTML = '<div class="hint" style="text-align:center;">لا يوجد موظفون مسجلون حالياً.</div>';
+      container.innerHTML = '<div class="hint" style="text-align:center;">لا يوجد موظفون مسجلون ضمن هذا النطاق حالياً.</div>';
       return;
     }
 
     container.innerHTML = adminAllEmployeesList.map(emp => {
       const active = emp.is_active !== false;
+      const tName = adminTeamsMap[emp.team_id] || "";
       const pillHtml = active
         ? '<span class="status-pill pill-done">نشط</span>'
         : '<span class="status-pill pill-inactive">موقوف</span>';
@@ -2045,14 +2637,25 @@
         ? `<button type="button" class="warn-btn sm-btn" onclick="toggleEmployeeActive('${emp.id}', false)">إيقاف الحساب</button>`
         : `<button type="button" class="btn-outline sm-btn" onclick="toggleEmployeeActive('${emp.id}', true)">إعادة تفعيل</button>`;
 
+      const teamSelectHtml = (currentUser && currentUser.role === "super_admin")
+        ? `<select class="sm-btn" style="padding:6px 10px; font-size:12px; width:auto; min-width:140px;" aria-label="تحديد جروب الموظف" onchange="updateEmployeeTeam('${emp.id}', this.value)">
+            <option value="" ${!emp.team_id ? "selected" : ""}>بدون جروب</option>
+            ${adminTeamsList.map(t => `<option value="${escapeHtml(t.id)}" ${emp.team_id === t.id ? "selected" : ""}>${escapeHtml(t.name)}</option>`).join("")}
+          </select>`
+        : "";
+
       return `
         <div class="emp-mgmt-row">
           <div>
-            <div class="live-emp-name">${escapeHtml(emp.name)}</div>
+            <div class="live-emp-name">
+              ${escapeHtml(emp.name)}
+              ${tName && currentUser && currentUser.role === "super_admin" ? `<span class="status-pill pill-team" style="margin-right:6px;">${escapeHtml(tName)}</span>` : ""}
+            </div>
             <div class="live-emp-sub">اسم المستخدم: ${escapeHtml(emp.username || "---")}</div>
           </div>
           <div class="emp-mgmt-actions">
             ${pillHtml}
+            ${teamSelectHtml}
             <button type="button" class="btn-outline sm-btn" onclick="editEmployeePassword('${emp.id}')">تغيير كلمة المرور</button>
             ${toggleBtnHtml}
             <button type="button" class="btn-danger-outline sm-btn" onclick="deleteEmployeePermanently('${emp.id}')">حذف نهائي</button>
@@ -2062,7 +2665,6 @@
     }).join("");
   }
 
-  /* --- التقارير الشهرية وتصدير Excel وحذف الشهور --- */
   function getMonthKey(dateStr) {
     return (dateStr || "").slice(0, 7);
   }
@@ -2093,16 +2695,19 @@
 
   function mapLogsToExcelRows(logs) {
     return logs.map(rec => {
-      const empName = adminEmployeesMap[rec.employee_id] || rec.employee_id || "";
+      const userObj = adminAllUsersList.find(u => u.id === rec.employee_id);
+      const empName = (userObj && userObj.name) || rec.name || rec.employee_id || "";
+      const teamName = adminTeamsMap[(userObj && userObj.team_id) || rec.team_id] || "";
       const checkIn = rec.check_in ? rec.check_in.slice(0, 5) : "";
       const checkOut = rec.check_out ? rec.check_out.slice(0, 5) : "";
       const statusText = rec.is_absent
         ? "غائب"
-        : (checkIn && checkOut ? "مكتمل" : (checkIn ? "حاضر (بدون انصراف)" : "غير مكتمل"));
+        : (checkIn && checkOut ? "مكتمل" : (checkIn ? "حاضر (بدون انصراف)" : "لم يرفع تقرير"));
 
       return {
         "التاريخ": rec.work_date || "",
         "الشهر": formatMonthLabel(getMonthKey(rec.work_date)),
+        "الجروب": teamName,
         "اسم الموظف": empName,
         "الحالة": statusText,
         "بداية الحضور": checkIn,
@@ -2136,43 +2741,77 @@
     const rows = mapLogsToExcelRows(logs);
     const ws = XLSX.utils.json_to_sheet(rows);
     ws["!cols"] = [
-      { wch: 13 },
-      { wch: 16 },
-      { wch: 22 },
-      { wch: 18 },
-      { wch: 14 },
-      { wch: 14 },
-      { wch: 12 },
-      { wch: 38 },
-      { wch: 26 },
-      { wch: 11 },
-      { wch: 13 },
-      { wch: 13 },
-      { wch: 24 },
-      { wch: 13 },
-      { wch: 13 },
-      { wch: 13 },
-      { wch: 24 },
-      { wch: 32 }
+      { wch: 13 }, { wch: 16 }, { wch: 18 }, { wch: 22 }, { wch: 18 },
+      { wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 38 }, { wch: 26 },
+      { wch: 11 }, { wch: 13 }, { wch: 13 }, { wch: 24 }, { wch: 13 },
+      { wch: 13 }, { wch: 13 }, { wch: 24 }, { wch: 32 }
     ];
 
     const wb = XLSX.utils.book_new();
     wb.Workbook = { Views: [{ RTL: true }] };
-    const safeSheetName = (sheetName || "التقرير").slice(0, 31).replace(/[\\/?*[\]:]/g, "-");
+    const safeSheetName = (sheetName || "التقرير").slice(0, 31).replace(/[\/?*[\]:]/g, "-");
     XLSX.utils.book_append_sheet(wb, ws, safeSheetName);
     XLSX.writeFile(wb, fileName);
   }
 
+  function getActiveScopeTag() {
+    if (currentUser && currentUser.role === "team_lead") {
+      const tName = adminTeamsMap[currentUser.team_id] || "الجروب";
+      return {
+        label: `جروب: ${tName}`,
+        fileSlug: tName.replace(/[\s\/\:*?"<>|]+/g, "_")
+      };
+    }
+    if (currentUser && currentUser.role === "super_admin" && selectedSuperAdminTeamId && selectedSuperAdminTeamId !== "all") {
+      const tName = adminTeamsMap[selectedSuperAdminTeamId] || "الجروب";
+      return {
+        label: `جروب: ${tName}`,
+        fileSlug: tName.replace(/[\s\/\:*?"<>|]+/g, "_")
+      };
+    }
+    return {
+      label: "جميع الجروبات",
+      fileSlug: "كل_الجروبات"
+    };
+  }
+
+  function getScopedLogsForExport(monthKey = null) {
+    const allowedEmpIds = new Set(adminAllEmployeesList.map(e => e.id));
+    const empTeamById = {};
+    adminAllUsersList.forEach(u => { empTeamById[u.id] = u.team_id || null; });
+
+    let scoped = adminAllLogsRaw.filter(rec => {
+      if (!allowedEmpIds.has(rec.employee_id)) return false;
+      if (currentUser && currentUser.role === "team_lead") {
+        const empTeam = empTeamById[rec.employee_id] || rec.team_id || null;
+        return empTeam === currentUser.team_id;
+      }
+      if (currentUser && currentUser.role === "super_admin" && selectedSuperAdminTeamId && selectedSuperAdminTeamId !== "all") {
+        const empTeam = empTeamById[rec.employee_id] || rec.team_id || null;
+        return empTeam === selectedSuperAdminTeamId;
+      }
+      return true;
+    });
+
+    if (monthKey) {
+      scoped = scoped.filter(r => getMonthKey(r.work_date) === monthKey);
+    }
+    return scoped;
+  }
+
   function downloadMonthExcel(monthKey) {
-    const monthLogs = adminLogsCache.filter(r => getMonthKey(r.work_date) === monthKey);
+    const monthLogs = getScopedLogsForExport(monthKey);
     const label = formatMonthLabel(monthKey);
-    exportRowsToExcel(monthLogs, `حضور_${monthKey}.xlsx`, label);
-    showStatus(`تم تحميل ملف Excel لشهر ${label} (${monthLogs.length} سجل).`, true);
+    const scope = getActiveScopeTag();
+    exportRowsToExcel(monthLogs, `حضور_${scope.fileSlug}_${monthKey}.xlsx`, `${label} - ${scope.label}`);
+    showStatus(`تم تحميل ملف Excel لشهر ${label} (${scope.label}) — ${monthLogs.length} سجل.`, true);
   }
 
   function downloadAllMonthsExcel() {
-    exportRowsToExcel(adminLogsCache, `سجل_الحضور_والغياب_كامل_${getLocalTodayStr()}.xlsx`, "جميع الشهور");
-    showStatus(`تم تحميل ملف Excel لكامل البيانات (${adminLogsCache.length} سجل) في شيت واحد.`, true);
+    const allScoped = getScopedLogsForExport(null);
+    const scope = getActiveScopeTag();
+    exportRowsToExcel(allScoped, `حضور_وغياب_${scope.fileSlug}_${getLocalTodayStr()}.xlsx`, `كل الشهور - ${scope.label}`);
+    showStatus(`تم تحميل ملف Excel (${scope.label}) — ${allScoped.length} سجل في شيت واحد.`, true);
   }
 
   async function deleteMonthLogs(monthKey) {
@@ -2185,7 +2824,7 @@
     }
 
     const firstConfirm = confirm(
-      `تحذير: سيتم حذف جميع سجلات شهر (${label}) وعددها (${monthLogs.length}) سجل نهائياً من قاعدة البيانات لتفريغ المساحة.\nهل قمت بتحميل نسخة احتياطية Excel أولاً؟`
+      `تحذير: سيتم حذف سجلات شهر (${label}) الظاهرة في النطاق الحالي وعددها (${monthLogs.length}) سجل نهائياً.\nهل قمت بتحميل نسخة احتياطية Excel أولاً؟`
     );
     if (!firstConfirm) return;
 
@@ -2201,10 +2840,19 @@
     const endDate = `${monthKey}-${String(lastDay).padStart(2, "0")}`;
 
     try {
-      await sbFetch(
-        `attendance_logs?work_date=gte.${encodeURIComponent(startDate)}&work_date=lte.${encodeURIComponent(endDate)}`,
-        { method: "DELETE" }
-      );
+      const scopedEmpIds = adminAllEmployeesList.map(e => e.id);
+      if (currentUser.role === "super_admin" && selectedSuperAdminTeamId === "all") {
+        await sbFetch(
+          `attendance_logs?work_date=gte.${encodeURIComponent(startDate)}&work_date=lte.${encodeURIComponent(endDate)}`,
+          { method: "DELETE" }
+        );
+      } else if (scopedEmpIds.length > 0) {
+        const inList = scopedEmpIds.map(id => encodeURIComponent(id)).join(",");
+        await sbFetch(
+          `attendance_logs?work_date=gte.${encodeURIComponent(startDate)}&work_date=lte.${encodeURIComponent(endDate)}&employee_id=in.(${inList})`,
+          { method: "DELETE" }
+        );
+      }
       showStatus(`تم حذف سجلات شهر (${label}) بنجاح.`, true);
       await loadAdminData();
     } catch (err) {
@@ -2217,11 +2865,12 @@
     const summaryEl = document.getElementById("adminTotalSummary");
     const downloadAllBtn = document.getElementById("downloadAllBtn");
 
-    summaryEl.textContent = `إجمالي السجلات المحفوظة: ${adminLogsCache.length} سجل (${estimateKb(adminLogsCache)})`;
+    const scopeTag = getActiveScopeTag();
+    summaryEl.textContent = `نطاق التقرير: ${scopeTag.label} • إجمالي السجلات: ${adminLogsCache.length} سجل (${estimateKb(adminLogsCache)})`;
     downloadAllBtn.disabled = adminLogsCache.length === 0;
 
     if (!adminLogsCache.length) {
-      grid.innerHTML = '<div class="section-box" style="grid-column: 1 / -1; text-align:center;">لا توجد سجلات حضور أو غياب في قاعدة البيانات حالياً.</div>';
+      grid.innerHTML = '<div class="section-box" style="grid-column: 1 / -1; text-align:center;">لا توجد سجلات حضور أو غياب في هذا النطاق حالياً.</div>';
       return;
     }
 
@@ -2250,27 +2899,72 @@
     }).join("");
   }
 
+  function applyAdminScopeAndRender() {
+    const pureEmployees = adminAllUsersList.filter(u => (u.role === "employee" || !u.role) && !isSuperAdminName(u.name));
+
+    if (currentUser.role === "super_admin") {
+      if (selectedSuperAdminTeamId === "all") {
+        adminAllEmployeesList = pureEmployees;
+      } else {
+        adminAllEmployeesList = pureEmployees.filter(e => e.team_id === selectedSuperAdminTeamId);
+      }
+    } else {
+      adminAllEmployeesList = pureEmployees.filter(e => e.team_id === currentUser.team_id);
+    }
+
+    adminActiveEmployeesList = adminAllEmployeesList.filter(e => e.is_active !== false);
+    adminEmployeesMap = {};
+    adminAllUsersList.forEach(e => { adminEmployeesMap[e.id] = e.name; });
+
+    const allowedIds = new Set(adminAllEmployeesList.map(e => e.id));
+    if (currentUser.role === "super_admin" && selectedSuperAdminTeamId === "all") {
+      adminLogsCache = adminAllLogsRaw;
+    } else {
+      adminLogsCache = adminAllLogsRaw.filter(log => allowedIds.has(log.employee_id));
+    }
+
+    buildTodayStatusList();
+    renderAdminMonths();
+    renderEmployeesManagement();
+    if (currentUser.role === "super_admin") {
+      renderSuperAdminGroupsAndLeads();
+    }
+  }
+
   async function loadAdminData() {
     try {
       const today = getLocalTodayStr();
-      await syncActiveLeavePeriodsForAllEmployees(today);
+      await autoPopulateEmptyYesterdayLogs();
 
-      const [emps, logs] = await Promise.all([
-        sbFetch("employees?select=id,name,username,is_active&order=name.asc"),
+      let teamsErrMsg = "";
+      const [teams, emps, logs] = await Promise.all([
+        sbFetch("teams?select=id,name&order=name.asc").catch((e) => {
+          teamsErrMsg = e.message;
+          return [];
+        }),
+        sbFetch("employees?select=*&order=name.asc"),
         sbFetch("attendance_logs?select=*&order=work_date.desc,updated_at.desc")
       ]);
 
-      adminAllEmployeesList = Array.isArray(emps) ? emps : [];
-      adminActiveEmployeesList = adminAllEmployeesList.filter(e => e.is_active !== false);
-      adminEmployeesMap = {};
-      adminAllEmployeesList.forEach(e => { adminEmployeesMap[e.id] = e.name; });
+      adminTeamsList = Array.isArray(teams) ? teams : [];
+      adminTeamsMap = {};
+      adminTeamsList.forEach(t => { adminTeamsMap[t.id] = t.name; });
 
-      adminLogsCache = Array.isArray(logs) ? logs : [];
-      buildTodayStatusList();
-      renderAdminMonths();
-      renderEmployeesManagement();
+      adminAllUsersList = Array.isArray(emps) ? emps : [];
+      adminAllLogsRaw = Array.isArray(logs) ? logs : [];
+
+      await syncActiveLeavePeriodsForAllEmployees(today);
+      const refreshedLogs = await sbFetch("attendance_logs?select=*&order=work_date.desc,updated_at.desc");
+      adminAllLogsRaw = Array.isArray(refreshedLogs) ? refreshedLogs : adminAllLogsRaw;
+
+      populateTeamDropdowns();
+      applyAdminScopeAndRender();
+      syncLockedTodayDate();
+      if (teamsErrMsg) {
+        showStatus("تنبيه بخصوص جدول الجروبات (teams): " + teamsErrMsg, false);
+      }
     } catch (err) {
-      showStatus("خطأ أثناء تحميل بيانات لوحة المدير: " + err.message, false);
+      showStatus("خطأ أثناء تحميل بيانات لوحة الإدارة: " + err.message, false);
     }
   }
 
@@ -2305,7 +2999,7 @@
   setInterval(() => {
     syncLockedTodayDate();
     evaluateEveningReminder(false);
-    if (currentUser && currentUser.role === "manager") {
+    if (currentUser && (currentUser.role === "super_admin" || currentUser.role === "team_lead")) {
       buildTodayStatusList();
     }
   }, 60 * 1000);
