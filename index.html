@@ -1,0 +1,3553 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<meta name="theme-color" content="#2563eb" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<link rel="apple-touch-icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%232563eb'/><circle cx='90' cy='68' r='26' fill='%23ffffff'/><path d='M42 144c0-25 22-42 48-42s48 17 48 42' fill='%23ffffff'/><circle cx='136' cy='46' r='18' fill='%230d9488'/><path d='M129 46l5 5 9-11' stroke='%23ffffff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+<title>متتبع الحضور والغياب</title>
+<link rel="manifest" href="manifest.json" />
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --accent: #0d9488;
+    --danger: #dc2626;
+    --soft-danger: #fef2f2;
+    --warn: #d97706;
+    --soft-warn: #fffbeb;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --soft-blue: #eff6ff;
+    --soft-teal: #f0fdfa;
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; font-family: "Segoe UI", Tahoma, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #eef4ff 0%, #f8fafc 55%, #ecfdf5 100%);
+    color: var(--text);
+    padding: 16px;
+  }
+  .container {
+    max-width: 940px;
+    margin: 0 auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 22px;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+  }
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+  }
+  .header h1 { margin: 0; font-size: 21px; color: var(--primary); }
+  .header p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+  .header-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .badge {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--soft-blue);
+    color: var(--primary);
+  }
+  .stage-pill {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #334155;
+  }
+
+  .reminder-banner {
+    display: none;
+    background: var(--soft-warn);
+    border: 1px solid #fcd34d;
+    color: #92400e;
+    border-radius: 14px;
+    padding: 13px 15px;
+    margin-bottom: 16px;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+  .reminder-banner.show { display: block; }
+  .reminder-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .reminder-title { font-weight: 700; font-size: 14px; color: #78350f; }
+
+  .welcome-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    background: var(--soft-blue);
+    border: 1px solid #bfdbfe;
+    border-radius: var(--radius);
+    padding: 13px 16px;
+    margin-bottom: 16px;
+  }
+  .welcome-bar.super-admin-bar {
+    background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 100%);
+    border-color: #c7d2fe;
+  }
+  .welcome-title { font-size: 15.5px; font-weight: 700; color: var(--text); }
+  .welcome-meta { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  @media (max-width: 780px) {
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    body { padding: 10px; }
+    .container { padding: 16px; border-radius: 16px; }
+  }
+
+  .field { margin-bottom: 14px; position: relative; }
+  label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
+  .hint { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  input[type="password"], input[type="text"], input[type="date"], select, textarea {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    font-size: 14.5px;
+    background: #fff;
+    color: var(--text);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+  }
+  textarea { min-height: 82px; resize: vertical; }
+
+  .mini-btn {
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+    border-radius: 8px !important;
+    background: var(--soft-blue);
+    color: var(--primary);
+  }
+  .warn-btn {
+    padding: 6px 11px !important;
+    font-size: 12px !important;
+    border-radius: 8px !important;
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #f59e0b;
+  }
+  .sm-btn {
+    padding: 7px 11px !important;
+    font-size: 12px !important;
+    border-radius: 9px !important;
+  }
+
+  .time-row { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+  .time-box {
+    width: 68px !important;
+    text-align: center;
+    direction: ltr;
+    font-weight: 700;
+  }
+  .time-colon { font-weight: 700; color: var(--muted); }
+  .time-picker-wrap { position: relative; }
+  .time-list-popover {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    width: 170px;
+    max-height: 205px;
+    overflow-y: auto;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 12px 26px rgba(15, 23, 42, 0.14);
+    z-index: 120;
+  }
+  .time-list-popover.open { display: block; }
+  .menu-item {
+    padding: 10px 12px;
+    font-size: 14px;
+    cursor: pointer;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .menu-item:last-child { border-bottom: none; }
+  .menu-item:hover {
+    background: var(--soft-blue);
+    color: var(--primary);
+    font-weight: 700;
+  }
+
+  .section-box {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 15px;
+    margin-bottom: 16px;
+    background: #fafcff;
+  }
+  .section-box.teal { background: var(--soft-teal); border-color: #99f6e4; }
+  .section-box.danger-box { background: var(--soft-danger); border-color: #fecaca; }
+  .section-box.warn-box { background: var(--soft-warn); border-color: #fde68a; }
+  .section-box.indigo-box { background: #f5f7ff; border-color: #c7d2fe; }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .toggle-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--primary); cursor: pointer; flex-shrink: 0; }
+  .collapsible { display: none; margin-top: 14px; padding-top: 14px; border-top: 1px dashed #cbd5e1; }
+  .collapsible.open { display: block; }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  button {
+    border: none;
+    border-radius: 11px;
+    padding: 11px 16px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.12s, background 0.2s;
+  }
+  @media (max-width: 600px) {
+    .actions button { flex: 1 1 auto; }
+  }
+  button:active { transform: scale(0.98); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-teal { background: var(--accent); color: #fff; }
+  .btn-indigo { background: #4f46e5; color: #fff; }
+  .btn-indigo:hover { background: #4338ca; }
+  .btn-outline { background: var(--soft-blue); color: var(--primary); border: 1px solid #bfdbfe; }
+  .btn-danger-outline { background: #fff; color: var(--danger); border: 1px solid #fca5a5; }
+  .btn-danger-active { background: var(--danger); color: #fff; border: 1px solid var(--danger); }
+
+  .leave-item {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: #fff;
+    border: 1px solid #fcd34d;
+    border-radius: 11px;
+    padding: 10px 12px;
+    margin-top: 8px;
+  }
+
+  /* أنماط قسم العملاء ومهام المتابعة والتذكيرات */
+  .client-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-top: 12px;
+  }
+  .client-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .client-name-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--primary);
+  }
+  .task-item-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 9px 12px;
+    margin-top: 8px;
+  }
+  .task-item-row.due-alert {
+    background: #fffbeb;
+    border-color: #f59e0b;
+  }
+  .task-item-row.done-row {
+    opacity: 0.65;
+    background: #f1f5f9;
+  }
+  .task-desc-text {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .task-desc-text.done-strike {
+    text-decoration: line-through;
+    color: var(--muted);
+  }
+  .type-pill {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    display: inline-block;
+  }
+  .type-todo { background: #dbeafe; color: #1e40af; }
+  .type-from_client { background: #fef3c7; color: #92400e; }
+  .type-note { background: #e0f2fe; color: #075985; }
+  .due-pill {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #fee2e2;
+    color: #991b1b;
+    display: inline-block;
+  }
+  .reminder-box-alert {
+    background: #fffbeb;
+    border: 1px solid #f59e0b;
+    color: #78350f;
+    border-radius: 12px;
+    padding: 11px 13px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .admin-summary-box {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    background: var(--soft-blue);
+    border: 1px solid #bfdbfe;
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 16px;
+  }
+
+  .team-selector-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    background: #eef2ff;
+    border: 1px solid #c7d2fe;
+    border-radius: var(--radius);
+    padding: 12px 15px;
+    margin-bottom: 16px;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 820px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .kpi-card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 12px;
+    background: #fff;
+    text-align: center;
+  }
+  .kpi-num { font-size: 20px; font-weight: 800; margin-bottom: 2px; }
+  .kpi-label { font-size: 12px; color: var(--muted); font-weight: 700; }
+
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .filter-chip {
+    padding: 7px 12px !important;
+    font-size: 12.5px !important;
+    border-radius: 999px !important;
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+  }
+  .filter-chip.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+
+  .live-list {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .live-item {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    background: #fff;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .live-item:hover {
+    border-color: #93c5fd;
+    background: #f8fbff;
+  }
+  .live-emp-name { font-weight: 700; font-size: 14.5px; color: var(--text); }
+  .live-emp-link-hint { font-size: 11.5px; color: var(--primary); font-weight: 700; margin-right: 6px; }
+  .live-emp-sub { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+  .status-pill {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .pill-not-checked { background: #fee2e2; color: #991b1b; }
+  .pill-pending-pm { background: #fef3c7; color: #92400e; }
+  .pill-active { background: #e0f2fe; color: #075985; }
+  .pill-done { background: #dcfce7; color: #166534; }
+  .pill-inactive { background: #f1f5f9; color: #475569; }
+  .pill-lead { background: #ede9fe; color: #5b21b6; }
+  .pill-team { background: #e0e7ff; color: #3730a3; }
+
+  .section-heading {
+    font-size: 15.5px;
+    font-weight: 800;
+    margin: 22px 0 10px;
+    color: var(--text);
+  }
+
+  .months-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+  }
+  @media (max-width: 720px) {
+    .months-grid { grid-template-columns: 1fr; }
+  }
+  .month-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 15px;
+    background: #fff;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+  }
+  .month-card-title { font-size: 16px; font-weight: 700; color: var(--primary); margin: 0 0 6px; }
+  .month-card-meta { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+  .month-card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .emp-mgmt-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 14px;
+    margin-bottom: 8px;
+  }
+  .emp-mgmt-row:last-child { margin-bottom: 0; }
+  .emp-mgmt-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 300;
+  }
+  .modal-card {
+    width: 100%;
+    max-width: 600px;
+    max-height: 88vh;
+    overflow-y: auto;
+    background: #fff;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    padding: 20px;
+    box-shadow: 0 20px 44px rgba(15, 23, 42, 0.22);
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+  }
+  .modal-title { font-size: 17px; font-weight: 800; color: var(--primary); margin: 0; }
+  .modal-sub { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+  .detail-block {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .detail-label { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .detail-val { font-size: 14px; color: var(--text); white-space: pre-wrap; line-height: 1.55; font-weight: 600; }
+
+  .hidden { display: none !important; }
+
+  #status {
+    margin-top: 16px;
+    padding: 12px 14px;
+    border-radius: 11px;
+    font-size: 13.5px;
+    display: none;
+    line-height: 1.5;
+  }
+  .status-ok { display: block !important; background: #dcfce7; color: #166534; }
+  .status-err { display: block !important; background: #fee2e2; color: #991b1b; }
+  .muted-section { opacity: 0.45; pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div>
+      <h1>متتبع الحضور والغياب</h1>
+      <p id="headerSubtitle">تسجيل الدخول بحساب الموظف أو مدير الجروب أو الإدارة العليا</p>
+    </div>
+    <div class="header-badges">
+      <span class="stage-pill" id="stagePill">الحالة: بانتظار تسجيل الدخول</span>
+      <span class="badge" id="netBadge">متصل بالسحابة</span>
+      <button type="button" class="warn-btn hidden" id="headerNotifyBtn" onclick="subscribeEmployeeToPush()">تفعيل تنبيهات الجهاز</button>
+    </div>
+  </div>
+
+  <div id="reminderBanner" class="reminder-banner">
+    <div class="reminder-top">
+      <span class="reminder-title" id="reminderTitle">تذكير بعد الساعة 6:00 مساءً</span>
+      <button type="button" class="warn-btn" id="notifyBtn" onclick="requestNotificationPermission()">تفعيل تنبيهات الجهاز</button>
+    </div>
+    <div id="reminderText" style="margin-top: 6px;"></div>
+  </div>
+
+  <!-- 1. شاشة تسجيل الدخول الموحدة -->
+  <div id="loginView">
+    <div class="section-box">
+      <div class="grid-2">
+        <div class="field" style="margin-bottom:0;">
+          <label for="loginUsername">اسم المستخدم (Username)</label>
+          <input
+            type="text"
+            id="loginUsername"
+            autocomplete="username"
+            placeholder="أدخل اسم المستخدم"
+            onkeydown="if(event.key==='Enter') handleLogin()"
+          />
+        </div>
+
+        <div class="field" style="margin-bottom:0;">
+          <label for="loginPassword">كلمة المرور (Password)</label>
+          <input
+            type="password"
+            id="loginPassword"
+            autocomplete="current-password"
+            placeholder="أدخل كلمة المرور"
+            onkeydown="if(event.key==='Enter') handleLogin()"
+          />
+        </div>
+      </div>
+
+      <div class="actions" style="margin-top: 16px;">
+        <button type="button" class="btn-primary" id="loginBtn" onclick="handleLogin()">تسجيل الدخول والبدء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. واجهة الموظف -->
+  <div id="employeeView" class="hidden">
+    <div class="welcome-bar">
+      <div>
+        <div class="welcome-title" id="welcomeText">أهلاً بك</div>
+        <div class="welcome-meta" id="welcomeDateText">تاريخ اليوم: ---</div>
+      </div>
+      <button type="button" class="btn-outline sm-btn" onclick="logout()">تسجيل خروج</button>
+    </div>
+    <input type="hidden" id="workDate" value="" />
+
+    <!-- قسم الإجازة متعددة الأيام (إرسال تلقائي لغياب الفترة) -->
+    <div class="section-box warn-box">
+      <div class="toggle-row">
+        <span>إجازة لعدة أيام (إرسال تلقائي لغياب الفترة)</span>
+        <input type="checkbox" id="hasMultiLeave" onchange="toggleBox('hasMultiLeave', 'multiLeaveBox')" />
+      </div>
+      <div id="multiLeaveBox" class="collapsible">
+        <span class="hint">حدّد بداية ونهاية الإجازة والسبب مرة واحدة؛ سيقوم البرنامج برفع سجل غياب لكل يوم داخل الفترة تلقائياً.</span>
+        <div class="grid-2">
+          <div class="field">
+            <label for="leaveStartDate">من تاريخ</label>
+            <input type="date" id="leaveStartDate" />
+          </div>
+          <div class="field">
+            <label for="leaveEndDate">إلى تاريخ</label>
+            <input type="date" id="leaveEndDate" />
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label for="leaveReason">سبب الإجازة</label>
+          <input type="text" id="leaveReason" placeholder="مثال: إجازة سنوية، سفر، ظرف عائلي..." />
+        </div>
+        <div class="actions" style="margin-top: 12px; margin-bottom: 6px;">
+          <button type="button" class="btn-teal sm-btn" id="saveMultiLeaveBtn" onclick="saveMultiDayLeave()">حفظ وتوليد غياب الفترة تلقائياً</button>
+        </div>
+      </div>
+      <div id="myLeavePeriodsList"></div>
+    </div>
+
+    <!-- قسم العملاء ومهام المتابعة والتذكيرات للموظف -->
+    <div class="section-box indigo-box" id="employeeClientsSection">
+      <div class="toggle-row" style="margin-bottom: 6px;">
+        <span style="font-size: 15px; color: #3730a3;">العملاء ومهام المتابعة والتذكيرات</span>
+        <button type="button" class="btn-outline sm-btn" onclick="loadMyClientsAndTasks()">تحديث القائمة</button>
+      </div>
+      <span class="hint">أضف العملاء الذين تعمل معهم، وسجّل ما هو مطلوب عمله أو مطلوب من العميل أو ملاحظة كتذكير لعدم النسيان.</span>
+
+      <div id="empDueRemindersBox" class="reminder-box-alert hidden"></div>
+
+      <!-- إضافة عميل جديد -->
+      <div class="grid-2" style="align-items: end; margin-bottom: 12px;">
+        <div class="field" style="margin-bottom: 0;">
+          <label for="newClientName">إضافة اسم عميل جديد</label>
+          <input
+            type="text"
+            id="newClientName"
+            placeholder="مثال: شركة النور للمقاولات، عيادة الشفاء..."
+            onkeydown="if(event.key==='Enter') { event.preventDefault(); addEmployeeClient(); }"
+          />
+        </div>
+        <div>
+          <button type="button" class="btn-indigo sm-btn" id="addClientBtn" onclick="addEmployeeClient()">+ إضافة عميل</button>
+        </div>
+      </div>
+
+      <!-- إضافة بند متابعة / تذكير لعميل -->
+      <div style="background: #fff; border: 1px solid #c7d2fe; border-radius: 12px; padding: 12px; margin-bottom: 12px;">
+        <label style="color: #3730a3; margin-bottom: 8px;">إضافة مهمة / مطلوب من العميل / ملاحظة تذكير</label>
+        <div class="grid-3">
+          <div class="field" style="margin-bottom: 8px;">
+            <label for="taskClientSelect">العميل</label>
+            <select id="taskClientSelect">
+              <option value="">أضف عميلاً أولاً...</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom: 8px;">
+            <label for="taskItemType">نوع البند</label>
+            <select id="taskItemType">
+              <option value="todo">مطلوب عمله (مهمة عليّ)</option>
+              <option value="from_client">مطلوب من العميل (نواقص/مستندات)</option>
+              <option value="note">ملاحظة / تذكير</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom: 8px;">
+            <label for="taskDueDate">تاريخ تذكير / استحقاق (اختياري)</label>
+            <input type="date" id="taskDueDate" />
+          </div>
+        </div>
+        <div class="field" style="margin-bottom: 8px;">
+          <label for="taskDescription">تفاصيل المطلوب أو الملاحظة</label>
+          <input
+            type="text"
+            id="taskDescription"
+            placeholder="مثال: استلام كشف حساب شهر نوفمبر من العميل، أو مراجعة إقرار الضريبة..."
+            onkeydown="if(event.key==='Enter') { event.preventDefault(); addClientTaskItem(); }"
+          />
+        </div>
+        <div class="actions" style="margin-top: 6px;">
+          <button type="button" class="btn-primary sm-btn" id="addTaskBtn" onclick="addClientTaskItem()">+ حفظ التذكير / المهمة</button>
+        </div>
+      </div>
+
+      <div id="myClientsTasksContainer"></div>
+    </div>
+
+    <div id="formBody">
+      <div class="section-box danger-box">
+        <div class="toggle-row">
+          <span>هل الموظف غائب اليوم؟</span>
+          <button type="button" id="absentBtn" class="btn-danger-outline" onclick="toggleAbsentMode()">غياب</button>
+        </div>
+        <div id="absenceBox" class="collapsible">
+          <div class="field" style="margin-bottom:0;">
+            <label for="absenceReason">سبب الغياب</label>
+            <textarea id="absenceReason" placeholder="اكتب سبب الغياب (مثال: إجازة مرضية، ظرف عائلي، عذر مسبق...)"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div id="attendanceDetails">
+        <div class="section-box">
+          <div class="grid-2">
+            <div class="field time-picker-wrap" style="margin-bottom:0;">
+              <label>بداية الحضور</label>
+              <div class="time-row">
+                <input type="text" id="checkIn_hh" class="time-box" inputmode="numeric" maxlength="2" placeholder="HH" oninput="syncTime('checkIn')" />
+                <span class="time-colon">:</span>
+                <input type="text" id="checkIn_mm" class="time-box" inputmode="numeric" maxlength="2" placeholder="MM" oninput="syncTime('checkIn')" />
+                <button type="button" class="mini-btn" onclick="toggleTimeSlots('checkIn')">قائمة</button>
+              </div>
+              <input type="hidden" id="checkIn" value="" />
+              <div id="checkIn_slots" class="time-list-popover"></div>
+            </div>
+
+            <div class="field time-picker-wrap" style="margin-bottom:0;">
+              <label>موعد الانصراف (في نهاية الدوام)</label>
+              <div class="time-row">
+                <input type="text" id="checkOut_hh" class="time-box" inputmode="numeric" maxlength="2" placeholder="HH" oninput="syncTime('checkOut')" />
+                <span class="time-colon">:</span>
+                <input type="text" id="checkOut_mm" class="time-box" inputmode="numeric" maxlength="2" placeholder="MM" oninput="syncTime('checkOut')" />
+                <button type="button" class="mini-btn" onclick="toggleTimeSlots('checkOut')">قائمة</button>
+              </div>
+              <input type="hidden" id="checkOut" value="" />
+              <div id="checkOut_slots" class="time-list-popover"></div>
+            </div>
+          </div>
+
+          <div class="actions" style="margin-top: 14px;">
+            <button type="button" class="btn-primary" onclick="checkInNowAndUpload()">تسجيل حضور الآن ورفعه</button>
+            <button type="button" class="btn-outline" onclick="setNow('checkIn')">تحديد وقت الحضور الآن</button>
+            <button type="button" class="btn-outline" onclick="setNow('checkOut')">تحديد وقت الانصراف الآن</button>
+          </div>
+        </div>
+
+        <div class="section-box">
+          <label for="dailySummary">ملخص التقرير اليومي</label>
+          <span class="hint">اكتب ملخصاً واضحاً لما تم إنجازه خلال دوام اليوم والملفات أو المهام التي تم العمل عليها.</span>
+          <textarea
+            id="dailySummary"
+            placeholder="مثال: مراجعة قيود اليومية، مطابقة الحسابات البنكية، وتحديث ملفات العملاء..."
+            oninput="evaluateEveningReminder(false)"
+          ></textarea>
+        </div>
+
+        <div class="section-box">
+          <div class="toggle-row">
+            <span>هل يوجد وقت استئذان في المنتصف؟</span>
+            <input type="checkbox" id="hasPermission" onchange="toggleBox('hasPermission', 'permBox')" />
+          </div>
+          <div id="permBox" class="collapsible">
+            <div class="grid-2">
+              <div class="field time-picker-wrap">
+                <label>من الساعة</label>
+                <div class="time-row">
+                  <input type="text" id="permFrom_hh" class="time-box" inputmode="numeric" maxlength="2" placeholder="HH" oninput="syncTime('permFrom')" />
+                  <span class="time-colon">:</span>
+                  <input type="text" id="permFrom_mm" class="time-box" inputmode="numeric" maxlength="2" placeholder="MM" oninput="syncTime('permFrom')" />
+                  <button type="button" class="mini-btn" onclick="toggleTimeSlots('permFrom')">قائمة</button>
+                </div>
+                <input type="hidden" id="permFrom" value="" />
+                <div id="permFrom_slots" class="time-list-popover"></div>
+              </div>
+
+              <div class="field time-picker-wrap">
+                <label>إلى الساعة</label>
+                <div class="time-row">
+                  <input type="text" id="permTo_hh" class="time-box" inputmode="numeric" maxlength="2" placeholder="HH" oninput="syncTime('permTo')" />
+                  <span class="time-colon">:</span>
+                  <input type="text" id="permTo_mm" class="time-box" inputmode="numeric" maxlength="2" placeholder="MM" oninput="syncTime('permTo')" />
+                  <button type="button" class="mini-btn" onclick="toggleTimeSlots('permTo')">قائمة</button>
+                </div>
+                <input type="hidden" id="permTo" value="" />
+                <div id="permTo_slots" class="time-list-popover"></div>
+              </div>
+            </div>
+
+            <div class="field" style="margin-bottom:0;">
+              <label for="permReason">سبب الاستئذان</label>
+              <input type="text" id="permReason" placeholder="مثال: مراجعة طبية، إنهاء معاملة شخصية، ظرف طارئ..." />
+            </div>
+          </div>
+        </div>
+
+        <div class="section-box teal">
+          <div class="toggle-row">
+            <span>هل تم أداء عمل إضافي؟</span>
+            <input type="checkbox" id="hasOvertime" onchange="toggleBox('hasOvertime', 'otBox')" />
+          </div>
+          <div id="otBox" class="collapsible">
+            <div class="grid-2">
+              <div class="field time-picker-wrap">
+                <label>وقت الإضافي من</label>
+                <div class="time-row">
+                  <input type="text" id="otFrom_hh" class="time-box" inputmode="numeric" maxlength="2" placeholder="HH" oninput="syncTime('otFrom')" />
+                  <span class="time-colon">:</span>
+                  <input type="text" id="otFrom_mm" class="time-box" inputmode="numeric" maxlength="2" placeholder="MM" oninput="syncTime('otFrom')" />
+                  <button type="button" class="mini-btn" onclick="toggleTimeSlots('otFrom')">قائمة</button>
+                </div>
+                <input type="hidden" id="otFrom" value="" />
+                <div id="otFrom_slots" class="time-list-popover"></div>
+              </div>
+
+              <div class="field time-picker-wrap">
+                <label>وقت الإضافي إلى</label>
+                <div class="time-row">
+                  <input type="text" id="otTo_hh" class="time-box" inputmode="numeric" maxlength="2" placeholder="HH" oninput="syncTime('otTo')" />
+                  <span class="time-colon">:</span>
+                  <input type="text" id="otTo_mm" class="time-box" inputmode="numeric" maxlength="2" placeholder="MM" oninput="syncTime('otTo')" />
+                  <button type="button" class="mini-btn" onclick="toggleTimeSlots('otTo')">قائمة</button>
+                </div>
+                <input type="hidden" id="otTo" value="" />
+                <div id="otTo_slots" class="time-list-popover"></div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="otReason">سبب العمل وقت إضافي</label>
+              <input type="text" id="otReason" placeholder="مثال: إغلاق حسابات نهاية الشهر أو ضغط تسليمات" />
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="taskDone">المهمة المنفذة في الوقت الإضافي</label>
+              <textarea id="taskDone" placeholder="اكتب ملخصاً واضحاً للمهمة الإضافية التي تم إنجازها..."></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn-primary" onclick="saveRecord(false)">حفظ / تحديث السجل</button>
+        <button type="button" id="quickCheckoutBtn" class="btn-teal" onclick="quickCheckoutAndSave()">تسجيل انصراف وحفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. لوحة تحكم الإدارة (الإدارة العليا + مدير الجروب) -->
+  <div id="adminView" class="hidden">
+    <div class="welcome-bar" id="adminWelcomeBar">
+      <div>
+        <div class="welcome-title" id="adminWelcomeText">لوحة متابعة الإدارة</div>
+        <div class="welcome-meta" id="adminDateMeta">متابعة حضور اليوم وتصدير تقارير Excel وإدارة المساحة</div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn-outline sm-btn" onclick="loadAdminData()">تحديث البيانات</button>
+        <button type="button" class="btn-danger-outline sm-btn" onclick="logout()">تسجيل خروج</button>
+      </div>
+    </div>
+
+    <!-- شريط اختيار الجروب (يظهر للإدارة العليا فقط) -->
+    <div id="superAdminTeamBar" class="team-selector-bar hidden">
+      <div>
+        <div style="font-weight:800; font-size:14px; color:#3730a3;">نطاق العرض للإدارة العليا</div>
+        <div class="hint" style="margin:2px 0 0;">اختر "جميع جروبات الشركة" للاطلاع الشامل أو حدد جروباً معيناً لمتابعة تفاصيله</div>
+      </div>
+      <div style="min-width:230px;">
+        <select id="adminTeamFilterSelect" onchange="onSuperAdminTeamChange()">
+          <option value="all">جميع جروبات الشركة (الكل)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="section-heading" style="margin-top:0;">متابعة اليوم اللحظية للموظفين (اضغط على أي موظف لعرض التفاصيل والعملاء والمهام)</div>
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-num" id="kpiTotalEmps" style="color:var(--primary);">0</div>
+        <div class="kpi-label">الموظفون النشطون</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-num" id="kpiCheckedIn" style="color:var(--accent);">0</div>
+        <div class="kpi-label">أثبتوا الحضور</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-num" id="kpiNotCheckedIn" style="color:var(--danger);">0</div>
+        <div class="kpi-label">لم يثبتوا حضورهم</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-num" id="kpiPendingPm" style="color:var(--warn);">0</div>
+        <div class="kpi-label">معلّق بعد 6:00 م</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-num" id="kpiCompleted" style="color:#15803d;">0</div>
+        <div class="kpi-label">مكتمل / غائب</div>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <button type="button" class="filter-chip active" data-filter="all" onclick="setAdminFilter('all', this)">الكل</button>
+      <button type="button" class="filter-chip" data-filter="not_checked_in" onclick="setAdminFilter('not_checked_in', this)">لم يثبت حضوره</button>
+      <button type="button" class="filter-chip" data-filter="pending_pm" onclick="setAdminFilter('pending_pm', this)">معلّق بعد 6:00 م</button>
+      <button type="button" class="filter-chip" data-filter="active_am" onclick="setAdminFilter('active_am', this)">حاضر الآن</button>
+      <button type="button" class="filter-chip" data-filter="completed" onclick="setAdminFilter('completed', this)">مكتمل / غائب</button>
+    </div>
+
+    <div id="liveEmployeesList" class="live-list"></div>
+
+    <!-- قسم متابعة العملاء والمهام والتذكيرات للمدير والمدير العام -->
+    <div class="section-heading">متابعة عملاء الموظفين والمهام والنواقص والتذكيرات</div>
+    <div class="section-box" id="adminClientsTasksOverview"></div>
+
+    <!-- قسم الإدارة العليا الحصري: إدارة الجروبات + إضافة مديري الجروبات -->
+    <div id="superAdminControlPanel" class="hidden">
+      <div class="section-heading">صلاحيات الإدارة العليا: إدارة الجروبات ومديري الجروبات</div>
+
+      <!-- 1. إضافة جروب جديد وعرض الجروبات -->
+      <div class="section-box indigo-box">
+        <label style="font-size:14.5px; color:#3730a3;">أولاً: إضافة جروب / تيم جديد للشركة</label>
+        <span class="hint">أنشئ جروباً جديداً ليتم ربط مدير جروب وموظفين به.</span>
+        <div class="grid-2" style="align-items:end;">
+          <div class="field" style="margin-bottom:0;">
+            <label for="newGroupName">اسم الجروب الجديد</label>
+            <input type="text" id="newGroupName" placeholder="مثال: جروب الحسابات، جروب المراجعة، جروب المبيعات..." />
+          </div>
+          <div>
+            <button type="button" class="btn-indigo sm-btn" id="addGroupBtn" onclick="addNewGroup()">+ إضافة جروب جديد</button>
+          </div>
+        </div>
+        <div id="groupsMgmtList" style="margin-top:14px;"></div>
+      </div>
+
+      <!-- 2. إضافة حساب مدير جروب جديد -->
+      <div class="section-box indigo-box">
+        <label style="font-size:14.5px; color:#3730a3;">ثانياً: إضافة حساب مدير جروب جديد</label>
+        <span class="hint">أنشئ حساباً لمدير جروب وحدد الجروب الذي سيشرف عليه؛ سيتمكن من متابعة موظفي جروبه وإدارتهم فقط.</span>
+        <div class="grid-4">
+          <div class="field" style="margin-bottom:0;">
+            <label for="newLeadName">اسم مدير الجروب</label>
+            <input type="text" id="newLeadName" placeholder="مثال: أ. كريم حسن" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="newLeadTeam">الجروب التابع له</label>
+            <select id="newLeadTeam">
+              <option value="">اختر الجروب...</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="newLeadUsername">اسم المستخدم (Username)</label>
+            <input type="text" id="newLeadUsername" placeholder="مثال: karim.lead" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="newLeadPassword">كلمة المرور (Password)</label>
+            <input type="text" id="newLeadPassword" placeholder="أدخل كلمة مرور" />
+          </div>
+        </div>
+        <div class="actions" style="margin-top:12px; margin-bottom:14px;">
+          <button type="button" class="btn-indigo sm-btn" id="addLeadBtn" onclick="addTeamLeadAccount()">+ إنشاء حساب مدير جروب</button>
+        </div>
+        <div id="teamLeadsMgmtList"></div>
+      </div>
+    </div>
+
+    <div class="section-heading">التقارير الشهرية وإدارة المساحة (Excel)</div>
+    <div class="admin-summary-box">
+      <div>
+        <div style="font-weight:700; font-size:14.5px;" id="adminTotalSummary">جاري تحميل ملخص السجلات...</div>
+        <div class="hint" style="margin:3px 0 0;">يتم تصدير جميع الشهور في شيت واحد مرتب زمنياً من الأحدث للأقدم</div>
+      </div>
+      <button type="button" class="btn-teal" id="downloadAllBtn" onclick="downloadAllMonthsExcel()">تحميل البيانات كاملة (Excel)</button>
+    </div>
+
+    <div id="monthsGrid" class="months-grid"></div>
+
+    <div class="section-heading">إدارة الموظفين (إضافة / تغيير كلمة المرور / إيقاف / حذف)</div>
+    <div class="section-box">
+      <div class="grid-4" id="addEmpFormGrid">
+        <div class="field" style="margin-bottom:0;">
+          <label for="newEmpName">اسم الموظف</label>
+          <input type="text" id="newEmpName" placeholder="مثال: أحمد محمود" />
+        </div>
+        <div class="field" style="margin-bottom:0;" id="newEmpTeamWrap">
+          <label for="newEmpTeam">الجروب / التيم</label>
+          <select id="newEmpTeam">
+            <option value="">بدون جروب</option>
+          </select>
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label for="newEmpUsername">اسم المستخدم (Username)</label>
+          <input type="text" id="newEmpUsername" placeholder="مثال: ahmed.m" />
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label for="newEmpPassword">كلمة المرور (Password)</label>
+          <input type="text" id="newEmpPassword" placeholder="أدخل كلمة مرور" />
+        </div>
+      </div>
+      <div class="actions" style="margin-top: 12px; margin-bottom: 14px;">
+        <button type="button" class="btn-primary sm-btn" id="addEmpBtn" onclick="addEmployee()">إضافة موظف جديد</button>
+      </div>
+      <div id="employeesMgmtList"></div>
+    </div>
+  </div>
+
+  <div id="status"></div>
+</div>
+
+<!-- نافذة تأكيد الانصراف المبكر (قبل 5:00 مساءً) -->
+<div id="earlyCheckoutModal" class="modal-backdrop hidden" onclick="if(event.target===this) cancelEarlyCheckout()">
+  <div class="modal-card" style="max-width:440px;">
+    <div class="modal-header">
+      <div>
+        <h3 class="modal-title">تأكيد الانصراف المبكر</h3>
+        <div class="modal-sub" id="earlyCheckoutSub">الوقت الحالي قبل الساعة 05:00 مساءً</div>
+      </div>
+      <button type="button" class="btn-outline sm-btn" onclick="cancelEarlyCheckout()">إغلاق</button>
+    </div>
+    <div class="detail-block" style="margin-bottom:16px;">
+      <div class="detail-val" id="earlyCheckoutMsg">أنت على وشك تسجيل الانصراف قبل الساعة 5:00 مساءً. هل أنت متأكد من إتمام الانصراف الآن؟</div>
+    </div>
+    <div class="actions" style="margin-top:0; justify-content:flex-end;">
+      <button type="button" class="btn-outline" onclick="cancelEarlyCheckout()">تراجع</button>
+      <button type="button" class="btn-teal" id="confirmEarlyCheckoutBtn" onclick="confirmEarlyCheckoutAction()">نعم، تأكيد الانصراف</button>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة تفاصيل سجل الموظف لليوم -->
+<div id="empDetailModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeEmpDetailModal()">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div>
+        <h3 class="modal-title" id="detailModalTitle">تفاصيل سجل اليوم</h3>
+        <div class="modal-sub" id="detailModalSub">---</div>
+      </div>
+      <button type="button" class="btn-outline sm-btn" onclick="closeEmpDetailModal()">إغلاق</button>
+    </div>
+    <div id="detailModalBody"></div>
+  </div>
+</div>
+
+<script>
+  const SUPABASE_URL = "https://idhaoooitmvwnkagpgzz.supabase.co";
+  const VAPID_PUBLIC_KEY = "BIj9WsWneiZOCaGBiRYOSL61nkO1_1vpAdbS1fgK8LUNKVkaEGAB_EDl_Vx78mTxdvhmAcnbsehAduFnsQXAyhQ";
+  const SUPABASE_KEY = "sb_publishable_v0oaMQ9YTCRFLoe9dUKMdg_92VvsT05";
+  const REMINDER_START_HOUR = 18; // 6:00 PM
+  const SESSION_STORAGE_KEY = "attendance_saved_session_v2";
+  const AUTO_EMPTY_LOG_KEY = "auto_empty_log_last_run_date_v1";
+
+  const SUPER_ADMIN_NAMES = ["علي عبدالسلام", "محمد عبدالسلام", "أ.علي عبدالسلام", "أ.محمد عبدالسلام", "أ. علي عبدالسلام", "أ. محمد عبدالسلام"];
+
+  const HEADERS = {
+    "apikey": SUPABASE_KEY,
+    "Authorization": `Bearer ${SUPABASE_KEY}`,
+    "Content-Type": "application/json",
+    "Prefer": "resolution=merge-duplicates,return=representation"
+  };
+
+  const ARABIC_MONTHS = {
+    "01": "يناير",
+    "02": "فبراير",
+    "03": "مارس",
+    "04": "أبريل",
+    "05": "مايو",
+    "06": "يونيو",
+    "07": "يوليو",
+    "08": "أغسطس",
+    "09": "سبتمبر",
+    "10": "أكتوبر",
+    "11": "نوفمبر",
+    "12": "ديسمبر"
+  };
+
+  const TASK_TYPE_LABELS = {
+    todo: "مطلوب عمله",
+    from_client: "مطلوب من العميل",
+    note: "ملاحظة / تذكير"
+  };
+
+  const TASK_TYPE_CLASSES = {
+    todo: "type-todo",
+    from_client: "type-from_client",
+    note: "type-note"
+  };
+
+  let currentUser = null;
+  let isAbsent = false;
+  let existingRecord = null;
+  let lastReminderKey = null;
+
+  let adminTeamsList = [];
+  let adminTeamsMap = {};
+  let adminAllUsersList = [];
+  let adminManagersTableList = [];
+  let adminAllLogsRaw = [];
+  let adminLogsCache = [];
+  let adminAllEmployeesList = [];
+  let adminActiveEmployeesList = [];
+  let adminEmployeesMap = {};
+  let adminTodayStatusRows = [];
+  let currentAdminFilter = "all";
+  let selectedSuperAdminTeamId = "all";
+  let myLeavePeriods = [];
+
+  // بيانات العملاء والمهام والتذكيرات
+  let myClientsList = [];
+  let myClientTasksList = [];
+  let adminScopedClientsList = [];
+  let adminScopedTasksList = [];
+
+  const TIME_FIELDS = ["checkIn", "checkOut", "permFrom", "permTo", "otFrom", "otTo"];
+
+  function saveUserSession(userObj) {
+    try {
+      localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(userObj));
+    } catch (_) {}
+  }
+
+  function clearUserSession() {
+    try {
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+    } catch (_) {}
+  }
+
+  async function restoreSavedSession() {
+    let saved = null;
+    try {
+      const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+      saved = raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return;
+    }
+    if (!saved || !saved.username || !saved.password) return;
+
+    document.getElementById("loginUsername").value = saved.username;
+    document.getElementById("loginPassword").value = saved.password;
+    await handleLogin(true);
+  }
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const rawData = atob(base64);
+    return Uint8Array.from([...rawData].map((char) => char.charCodeAt(0)));
+  }
+
+  function getLocalTodayStr() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function getLocalYesterdayStr() {
+    const now = new Date();
+    now.setDate(now.getDate() - 1);
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function formatDateLocal(dateObj) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+    const d = String(dateObj.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function parseDateLocal(dateStr) {
+    const [y, m, d] = String(dateStr).split("-").map(Number);
+    return new Date(y, (m || 1) - 1, d || 1);
+  }
+
+  function enumerateDatesInclusive(startStr, endStr) {
+    const dates = [];
+    const cur = parseDateLocal(startStr);
+    const end = parseDateLocal(endStr);
+    while (cur <= end) {
+      dates.push(formatDateLocal(cur));
+      cur.setDate(cur.getDate() + 1);
+    }
+    return dates;
+  }
+
+  function syncLockedTodayDate() {
+    const today = getLocalTodayStr();
+    const workDateEl = document.getElementById("workDate");
+    const welcomeDateEl = document.getElementById("welcomeDateText");
+    const adminDateEl = document.getElementById("adminDateMeta");
+    if (workDateEl) workDateEl.value = today;
+    if (welcomeDateEl) welcomeDateEl.textContent = `تاريخ اليوم: ${today}`;
+    if (adminDateEl && currentUser) {
+      if (currentUser.role === "super_admin") {
+        adminDateEl.textContent = `الإدارة العليا — متابعة شاملة لجميع جروبات الشركة ليوم (${today})`;
+      } else if (currentUser.role === "team_lead") {
+        const teamName = adminTeamsMap[currentUser.team_id] || "الجروب";
+        adminDateEl.textContent = `مدير جروب (${teamName}) — متابعة حضور اليوم (${today}) وتقارير الجروب`;
+      }
+    }
+    return today;
+  }
+
+  function showStatus(msg, ok = true) {
+    const el = document.getElementById("status");
+    el.textContent = msg;
+    el.className = ok ? "status-ok" : "status-err";
+  }
+
+  function clearStatus() {
+    const el = document.getElementById("status");
+    el.textContent = "";
+    el.className = "";
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  async function sbFetch(path, options = {}) {
+    const resp = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+      ...options,
+      headers: { ...HEADERS, ...(options.headers || {}) }
+    });
+    if (!resp.ok) {
+      const errText = await resp.text();
+      throw new Error(`HTTP ${resp.status}: ${errText}`);
+    }
+    const text = await resp.text();
+    return text ? JSON.parse(text) : null;
+  }
+
+  /* =========================================================
+     قسم العملاء ومهام المتابعة والتذكيرات (الموظف + المدير + المدير العام)
+     ========================================================= */
+  async function loadMyClientsAndTasks() {
+    if (!currentUser || currentUser.role !== "employee") return;
+    try {
+      const [clients, tasks] = await Promise.all([
+        sbFetch(`employee_clients?employee_id=eq.${encodeURIComponent(currentUser.id)}&order=created_at.asc`).catch(() => []),
+        sbFetch(`client_tasks?employee_id=eq.${encodeURIComponent(currentUser.id)}&order=is_done.asc,due_date.asc.nullslast,created_at.desc`).catch(() => [])
+      ]);
+      myClientsList = Array.isArray(clients) ? clients : [];
+      myClientTasksList = Array.isArray(tasks) ? tasks : [];
+      populateMyClientSelect();
+      renderMyClientsAndTasks();
+    } catch (_) {}
+  }
+
+  function populateMyClientSelect() {
+    const sel = document.getElementById("taskClientSelect");
+    if (!sel) return;
+    const prevVal = sel.value;
+    if (!myClientsList.length) {
+      sel.innerHTML = `<option value="">أضف عميلاً أولاً...</option>`;
+      return;
+    }
+    sel.innerHTML = `<option value="">اختر العميل...</option>` + myClientsList.map(c =>
+      `<option value="${escapeHtml(c.id)}">${escapeHtml(c.client_name)}</option>`
+    ).join("");
+    if (prevVal && myClientsList.some(c => c.id === prevVal)) {
+      sel.value = prevVal;
+    } else if (myClientsList.length === 1) {
+      sel.value = myClientsList[0].id;
+    }
+  }
+
+  async function addEmployeeClient() {
+    if (!currentUser || currentUser.role !== "employee") return;
+    const inputEl = document.getElementById("newClientName");
+    const clientName = inputEl.value.trim();
+    if (!clientName) {
+      showStatus("يرجى إدخال اسم العميل أولاً.", false);
+      return;
+    }
+
+    const btn = document.getElementById("addClientBtn");
+    btn.disabled = true;
+    btn.textContent = "جاري الإضافة...";
+
+    try {
+      const created = await sbFetch("employee_clients", {
+        method: "POST",
+        headers: { "Prefer": "return=representation" },
+        body: JSON.stringify({
+          employee_id: currentUser.id,
+          client_name: clientName
+        })
+      });
+      inputEl.value = "";
+      await loadMyClientsAndTasks();
+      const newObj = Array.isArray(created) ? created[0] : created;
+      if (newObj && newObj.id) {
+        const sel = document.getElementById("taskClientSelect");
+        if (sel) sel.value = newObj.id;
+      }
+      showStatus(`تمت إضافة العميل (${clientName}) إلى قائمتك.`, true);
+    } catch (err) {
+      showStatus("تعذر إضافة العميل (تأكد من إنشاء جدول employee_clients في Supabase): " + err.message, false);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "+ إضافة عميل";
+    }
+  }
+
+  async function deleteEmployeeClient(clientId) {
+    if (!currentUser || currentUser.role !== "employee") return;
+    const clientObj = myClientsList.find(c => c.id === clientId);
+    const label = clientObj ? clientObj.client_name : "هذا العميل";
+    if (!confirm(`هل تريد حذف العميل (${label}) وجميع مهام المتابعة والتذكيرات المرتبطة به؟`)) return;
+
+    try {
+      await sbFetch(`employee_clients?id=eq.${encodeURIComponent(clientId)}`, { method: "DELETE" });
+      await loadMyClientsAndTasks();
+      showStatus(`تم حذف العميل (${label}).`, true);
+    } catch (err) {
+      showStatus("تعذر حذف العميل: " + err.message, false);
+    }
+  }
+
+  async function addClientTaskItem() {
+    if (!currentUser || currentUser.role !== "employee") return;
+    const clientId = document.getElementById("taskClientSelect").value;
+    const itemType = document.getElementById("taskItemType").value || "todo";
+    const dueDateVal = document.getElementById("taskDueDate").value || null;
+    const descEl = document.getElementById("taskDescription");
+    const description = descEl.value.trim();
+
+    if (!clientId) {
+      showStatus("يرجى اختيار العميل أولاً.", false);
+      return;
+    }
+    if (!description) {
+      showStatus("يرجى كتابة المطلوب أو الملاحظة.", false);
+      return;
+    }
+
+    const btn = document.getElementById("addTaskBtn");
+    btn.disabled = true;
+    btn.textContent = "جاري الحفظ...";
+
+    try {
+      await sbFetch("client_tasks", {
+        method: "POST",
+        headers: { "Prefer": "return=representation" },
+        body: JSON.stringify({
+          client_id: clientId,
+          employee_id: currentUser.id,
+          item_type: itemType,
+          description,
+          due_date: dueDateVal,
+          is_done: false
+        })
+      });
+
+      descEl.value = "";
+      document.getElementById("taskDueDate").value = "";
+      await loadMyClientsAndTasks();
+      showStatus("تم حفظ التذكير / المهمة بنجاح.", true);
+    } catch (err) {
+      showStatus("تعذر حفظ البند (تأكد من إنشاء جدول client_tasks في Supabase): " + err.message, false);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "+ حفظ التذكير / المهمة";
+    }
+  }
+
+  async function toggleClientTaskDone(taskId, nextDone) {
+    try {
+      await sbFetch(`client_tasks?id=eq.${encodeURIComponent(taskId)}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          is_done: !!nextDone,
+          updated_at: new Date().toISOString()
+        })
+      });
+      await loadMyClientsAndTasks();
+    } catch (err) {
+      showStatus("تعذر تحديث حالة البند: " + err.message, false);
+    }
+  }
+
+  async function deleteClientTask(taskId) {
+    if (!confirm("هل تريد حذف هذا البند؟")) return;
+    try {
+      await sbFetch(`client_tasks?id=eq.${encodeURIComponent(taskId)}`, { method: "DELETE" });
+      await loadMyClientsAndTasks();
+      showStatus("تم حذف البند بنجاح.", true);
+    } catch (err) {
+      showStatus("تعذر حذف البند: " + err.message, false);
+    }
+  }
+
+  function renderMyClientsAndTasks() {
+    const container = document.getElementById("myClientsTasksContainer");
+    const alertBox = document.getElementById("empDueRemindersBox");
+    if (!container) return;
+
+    const today = getLocalTodayStr();
+    const clientNameMap = {};
+    myClientsList.forEach(c => { clientNameMap[c.id] = c.client_name; });
+
+    // تنبيه التذكيرات المستحقة اليوم أو المتأخرة غير المنجزة
+    const urgentTasks = myClientTasksList.filter(t => !t.is_done && t.due_date && t.due_date <= today);
+    if (alertBox) {
+      if (urgentTasks.length > 0) {
+        alertBox.classList.remove("hidden");
+        const lines = urgentTasks.map(t => {
+          const cName = clientNameMap[t.client_id] || "عميل";
+          const typeLbl = TASK_TYPE_LABELS[t.item_type] || "تذكير";
+          const tag = t.due_date < today ? `متأخر منذ ${t.due_date}` : "مستحق اليوم";
+          return `• <strong>${escapeHtml(cName)}</strong> [${escapeHtml(typeLbl)} — ${tag}]: ${escapeHtml(t.description)}`;
+        }).join("<br>");
+        alertBox.innerHTML = `<div style="font-weight:800; margin-bottom:4px;">تنبيه تذكير (${urgentTasks.length} بند مستحق أو متأخر لعدم النسيان):</div>${lines}`;
+      } else {
+        alertBox.classList.add("hidden");
+        alertBox.innerHTML = "";
+      }
+    }
+
+    if (!myClientsList.length) {
+      container.innerHTML = '<div class="hint" style="text-align:center;">لم تقم بإضافة أي عملاء بعد. أضف أول عميل من الأعلى لتسجيل مهامك وملاحظاتك.</div>';
+      return;
+    }
+
+    container.innerHTML = myClientsList.map(client => {
+      const tasksForClient = myClientTasksList.filter(t => t.client_id === client.id);
+      const openCount = tasksForClient.filter(t => !t.is_done).length;
+
+      const tasksHtml = tasksForClient.length
+        ? tasksForClient.map(t => {
+            const isOverdueOrToday = !t.is_done && t.due_date && t.due_date <= today;
+            const rowCls = t.is_done ? "task-item-row done-row" : (isOverdueOrToday ? "task-item-row due-alert" : "task-item-row");
+            const typeLbl = TASK_TYPE_LABELS[t.item_type] || "ملاحظة";
+            const typeCls = TASK_TYPE_CLASSES[t.item_type] || "type-note";
+            const dueHtml = t.due_date
+              ? `<span class="${isOverdueOrToday ? "due-pill" : "status-pill pill-inactive"}">تذكير: ${escapeHtml(t.due_date)}</span>`
+              : "";
+
+            return `
+              <div class="${rowCls}">
+                <div style="flex:1; min-width:200px;">
+                  <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:4px;">
+                    <span class="type-pill ${typeCls}">${escapeHtml(typeLbl)}</span>
+                    ${dueHtml}
+                  </div>
+                  <div class="task-desc-text ${t.is_done ? "done-strike" : ""}">${escapeHtml(t.description)}</div>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button type="button" class="${t.is_done ? "btn-outline" : "btn-teal"} sm-btn" onclick="toggleClientTaskDone('${t.id}', ${!t.is_done})">
+                    ${t.is_done ? "إعادة فتح" : "تم الإنجاز"}
+                  </button>
+                  <button type="button" class="btn-danger-outline sm-btn" onclick="deleteClientTask('${t.id}')">حذف</button>
+                </div>
+              </div>
+            `;
+          }).join("")
+        : '<div class="hint" style="margin:8px 0 0;">لا توجد مهام أو ملاحظات مسجلة لهذا العميل حالياً.</div>';
+
+      return `
+        <div class="client-card">
+          <div class="client-card-head">
+            <div>
+              <span class="client-name-title">${escapeHtml(client.client_name)}</span>
+              <span class="status-pill ${openCount > 0 ? "pill-pending-pm" : "pill-done"}" style="margin-right:8px;">
+                ${openCount > 0 ? `${openCount} متابعة معلّقة` : "لا توجد بنود معلّقة"}
+              </span>
+            </div>
+            <button type="button" class="btn-danger-outline sm-btn" onclick="deleteEmployeeClient('${client.id}')">حذف العميل</button>
+          </div>
+          ${tasksHtml}
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderAdminClientsAndTasksOverview() {
+    const container = document.getElementById("adminClientsTasksOverview");
+    if (!container) return;
+
+    const today = getLocalTodayStr();
+    const empMap = {};
+    adminAllUsersList.forEach(u => { empMap[u.id] = u; });
+
+    const clientMap = {};
+    adminScopedClientsList.forEach(c => { clientMap[c.id] = c.client_name; });
+
+    const openTasks = adminScopedTasksList.filter(t => !t.is_done);
+    const dueOrOverdueOpen = openTasks.filter(t => t.due_date && t.due_date <= today);
+
+    if (!adminScopedClientsList.length && !adminScopedTasksList.length) {
+      container.innerHTML = '<div class="hint" style="margin:0; text-align:center;">لا توجد بيانات عملاء أو مهام متابعة مسجلة للموظفين ضمن النطاق الحالي.</div>';
+      return;
+    }
+
+    const headerSummary = `
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+        <div style="font-weight:800; font-size:14px;">
+          العملاء المسجلون: ${adminScopedClientsList.length} • البنود غير المنجزة: ${openTasks.length}
+          ${dueOrOverdueOpen.length > 0 ? `<span class="due-pill" style="margin-right:6px;">${dueOrOverdueOpen.length} مستحقة اليوم/متأخرة</span>` : ""}
+        </div>
+      </div>
+    `;
+
+    // تجميع حسب الموظف
+    const empIdsWithData = Array.from(new Set([
+      ...adminScopedClientsList.map(c => c.employee_id),
+      ...adminScopedTasksList.map(t => t.employee_id)
+    ]));
+
+    const cardsHtml = empIdsWithData.map(empId => {
+      const empObj = empMap[empId];
+      const empName = empObj ? empObj.name : "موظف";
+      const teamName = empObj && adminTeamsMap[empObj.team_id] ? adminTeamsMap[empObj.team_id] : "";
+      const empClients = adminScopedClientsList.filter(c => c.employee_id === empId);
+      const empTasks = adminScopedTasksList.filter(t => t.employee_id === empId);
+      const empOpenCount = empTasks.filter(t => !t.is_done).length;
+
+      const itemsListHtml = empTasks.length
+        ? empTasks.slice(0, 8).map(t => {
+            const cName = clientMap[t.client_id] || "عميل";
+            const typeLbl = TASK_TYPE_LABELS[t.item_type] || "ملاحظة";
+            const typeCls = TASK_TYPE_CLASSES[t.item_type] || "type-note";
+            const isUrgent = !t.is_done && t.due_date && t.due_date <= today;
+            return `
+              <div class="${isUrgent ? "task-item-row due-alert" : (t.is_done ? "task-item-row done-row" : "task-item-row")}" style="padding:7px 10px; margin-top:6px;">
+                <div style="font-size:13px;">
+                  <strong>${escapeHtml(cName)}</strong> —
+                  <span class="type-pill ${typeCls}">${escapeHtml(typeLbl)}</span>
+                  <span class="${t.is_done ? "done-strike" : ""}" style="margin-right:4px;">${escapeHtml(t.description)}</span>
+                  ${t.due_date ? `<span class="hint" style="display:inline; margin-right:6px;">(${escapeHtml(t.due_date)})</span>` : ""}
+                </div>
+                <span class="status-pill ${t.is_done ? "pill-done" : "pill-pending-pm"}" style="font-size:11px; padding:3px 8px;">
+                  ${t.is_done ? "منجز" : "معلّق"}
+                </span>
+              </div>
+            `;
+          }).join("")
+        : '<div class="hint" style="margin:6px 0 0;">لا توجد مهام مسجلة بعد.</div>';
+
+      return `
+        <div class="client-card" style="margin-top:0; margin-bottom:10px;">
+          <div class="client-card-head" style="cursor:pointer;" onclick="openEmpDetailModal('${empId}')">
+            <div>
+              <span class="live-emp-name">${escapeHtml(empName)}</span>
+              ${teamName && currentUser && currentUser.role === "super_admin" ? `<span class="status-pill pill-team" style="margin-right:6px;">${escapeHtml(teamName)}</span>` : ""}
+              <span class="hint" style="display:inline; margin-right:8px;">(${empClients.length} عملاء • ${empOpenCount} بنود معلّقة)</span>
+            </div>
+            <span class="live-emp-link-hint">عرض التفاصيل الكاملة ←</span>
+          </div>
+          ${itemsListHtml}
+        </div>
+      `;
+    }).join("");
+
+    container.innerHTML = headerSummary + cardsHtml;
+  }
+
+  async function autoPopulateEmptyYesterdayLogs() {
+    const today = getLocalTodayStr();
+    const yesterday = getLocalYesterdayStr();
+    try {
+      if (localStorage.getItem(AUTO_EMPTY_LOG_KEY) === today) return;
+    } catch (_) {}
+
+    try {
+      const [emps, yLogs, yLeaves] = await Promise.all([
+        sbFetch("employees?is_active=eq.true&select=id,name,role,team_id"),
+        sbFetch(`attendance_logs?work_date=eq.${encodeURIComponent(yesterday)}&select=employee_id`),
+        sbFetch(`leave_periods?start_date=lte.${encodeURIComponent(yesterday)}&end_date=gte.${encodeURIComponent(yesterday)}&select=employee_id,reason`).catch(() => [])
+      ]);
+
+      if (!Array.isArray(emps) || emps.length === 0) return;
+
+      const existingIds = new Set((Array.isArray(yLogs) ? yLogs : []).map(r => r.employee_id));
+      const leaveByEmp = {};
+      (Array.isArray(yLeaves) ? yLeaves : []).forEach(lp => {
+        leaveByEmp[lp.employee_id] = lp.reason || "إجازة مسجلة";
+      });
+
+      const missingPayloads = [];
+      emps.forEach(emp => {
+        if (emp.role === "super_admin") return;
+        if (existingIds.has(emp.id)) return;
+
+        if (leaveByEmp[emp.id]) {
+          missingPayloads.push(buildAbsentPayload(emp.id, yesterday, leaveByEmp[emp.id], emp.name, emp.team_id || null));
+        } else {
+          missingPayloads.push({
+            employee_id: emp.id,
+            name: emp.name,
+            work_date: yesterday,
+            is_absent: false,
+            absence_reason: null,
+            check_in: null,
+            check_out: null,
+            daily_summary: null,
+            has_permission: false,
+            perm_from: null,
+            perm_to: null,
+            perm_reason: null,
+            has_overtime: false,
+            ot_from: null,
+            ot_to: null,
+            ot_reason: null,
+            task_done: null,
+            updated_at: new Date().toISOString()
+          });
+        }
+      });
+
+      if (missingPayloads.length > 0) {
+        await sbFetch("attendance_logs?on_conflict=employee_id,work_date", {
+          method: "POST",
+          headers: {
+            "Prefer": "resolution=ignore-duplicates,return=representation"
+          },
+          body: JSON.stringify(missingPayloads)
+        });
+      }
+
+      try {
+        localStorage.setItem(AUTO_EMPTY_LOG_KEY, today);
+      } catch (_) {}
+    } catch (_) {}
+  }
+
+  function buildAbsentPayload(employeeId, workDate, reason, empName = null, _teamId = null) {
+    const obj = {
+      employee_id: employeeId,
+      work_date: workDate,
+      is_absent: true,
+      absence_reason: reason,
+      daily_summary: null,
+      check_in: null,
+      check_out: null,
+      has_permission: false,
+      perm_from: null,
+      perm_to: null,
+      perm_reason: null,
+      has_overtime: false,
+      ot_from: null,
+      ot_to: null,
+      ot_reason: null,
+      task_done: null,
+      updated_at: new Date().toISOString()
+    };
+    if (empName) obj.name = empName;
+    return obj;
+  }
+
+  async function upsertAbsentForDates(employeeId, datesArr, reason, empName = null, teamId = null) {
+    if (!Array.isArray(datesArr) || datesArr.length === 0) return;
+    const payloads = datesArr.map(d => buildAbsentPayload(employeeId, d, reason, empName, teamId));
+    await sbFetch("attendance_logs?on_conflict=employee_id,work_date", {
+      method: "POST",
+      headers: {
+        "Prefer": "resolution=merge-duplicates,return=representation"
+      },
+      body: JSON.stringify(payloads)
+    });
+  }
+
+  async function loadMyLeavePeriodsAndSyncToday() {
+    if (!currentUser || currentUser.role !== "employee") return;
+    const today = getLocalTodayStr();
+
+    try {
+      const rows = await sbFetch(
+        `leave_periods?employee_id=eq.${encodeURIComponent(currentUser.id)}&order=start_date.desc`
+      );
+      myLeavePeriods = Array.isArray(rows) ? rows : [];
+      renderMyLeavePeriods();
+
+      const activeTodayLeave = myLeavePeriods.find(lp => lp.start_date <= today && lp.end_date >= today);
+      if (activeTodayLeave) {
+        await upsertAbsentForDates(currentUser.id, [today], activeTodayLeave.reason, currentUser.name, currentUser.team_id || null);
+      }
+    } catch (_) {}
+  }
+
+  function renderMyLeavePeriods() {
+    const container = document.getElementById("myLeavePeriodsList");
+    if (!container) return;
+    if (!myLeavePeriods.length) {
+      container.innerHTML = "";
+      return;
+    }
+
+    container.innerHTML = myLeavePeriods.map(lp => `
+      <div class="leave-item">
+        <div>
+          <div class="live-emp-name">من ${escapeHtml(lp.start_date)} إلى ${escapeHtml(lp.end_date)}</div>
+          <div class="live-emp-sub">السبب: ${escapeHtml(lp.reason)}</div>
+        </div>
+        <button type="button" class="btn-danger-outline sm-btn" onclick="deleteLeavePeriod('${lp.id}')">إلغاء الفترة</button>
+      </div>
+    `).join("");
+  }
+
+  async function saveMultiDayLeave() {
+    if (!currentUser || currentUser.role !== "employee") return;
+
+    const startVal = document.getElementById("leaveStartDate").value;
+    const endVal = document.getElementById("leaveEndDate").value;
+    const reasonVal = document.getElementById("leaveReason").value.trim();
+
+    if (!startVal || !endVal) {
+      showStatus("يرجى تحديد تاريخ بداية الإجازة وتاريخ نهايتها.", false);
+      return;
+    }
+    if (endVal < startVal) {
+      showStatus("تاريخ نهاية الإجازة يجب أن يكون مساوياً أو بعد تاريخ البداية.", false);
+      return;
+    }
+    if (!reasonVal) {
+      showStatus("يرجى كتابة سبب الإجازة.", false);
+      return;
+    }
+
+    const datesList = enumerateDatesInclusive(startVal, endVal);
+    const btn = document.getElementById("saveMultiLeaveBtn");
+    btn.disabled = true;
+    btn.textContent = "جاري الحفظ والتوليد...";
+
+    try {
+      await sbFetch("leave_periods", {
+        method: "POST",
+        headers: {
+          "Prefer": "return=representation"
+        },
+        body: JSON.stringify({
+          employee_id: currentUser.id,
+          start_date: startVal,
+          end_date: endVal,
+          reason: reasonVal
+        })
+      });
+
+      await upsertAbsentForDates(currentUser.id, datesList, reasonVal, currentUser.name, currentUser.team_id || null);
+
+      const today = getLocalTodayStr();
+      if (datesList.includes(today)) {
+        const logs = await sbFetch(
+          `attendance_logs?employee_id=eq.${encodeURIComponent(currentUser.id)}&work_date=eq.${encodeURIComponent(today)}&select=*`
+        );
+        existingRecord = Array.isArray(logs) && logs.length > 0 ? logs[0] : null;
+        fillForm(existingRecord);
+        updateStageBadge(existingRecord);
+        evaluateEveningReminder(false);
+      }
+
+      document.getElementById("leaveStartDate").value = "";
+      document.getElementById("leaveEndDate").value = "";
+      document.getElementById("leaveReason").value = "";
+
+      await loadMyLeavePeriodsAndSyncToday();
+      showStatus(`تم حفظ فترة الإجازة (${startVal} إلى ${endVal}) ورفع سجل الغياب تلقائياً لـ ${datesList.length} يوم.`, true);
+    } catch (err) {
+      showStatus("تعذر حفظ فترة الإجازة: " + err.message, false);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "حفظ وتوليد غياب الفترة تلقائياً";
+    }
+  }
+
+  async function deleteLeavePeriod(periodId) {
+    if (!confirm("هل تريد إلغاء هذه الفترة من قائمة الإجازات؟")) return;
+    try {
+      await sbFetch(`leave_periods?id=eq.${encodeURIComponent(periodId)}`, {
+        method: "DELETE"
+      });
+      await loadMyLeavePeriodsAndSyncToday();
+      showStatus("تم إلغاء فترة الإجازة.", true);
+    } catch (err) {
+      showStatus("تعذر إلغاء فترة الإجازة: " + err.message, false);
+    }
+  }
+
+  async function syncActiveLeavePeriodsForAllEmployees(todayStr) {
+    try {
+      const periods = await sbFetch(
+        `leave_periods?start_date=lte.${encodeURIComponent(todayStr)}&end_date=gte.${encodeURIComponent(todayStr)}`
+      );
+      if (!Array.isArray(periods) || periods.length === 0) return;
+
+      const userById = {};
+      adminAllUsersList.forEach(u => { userById[u.id] = u; });
+
+      const payloads = periods.map(lp => {
+        const u = userById[lp.employee_id];
+        return buildAbsentPayload(lp.employee_id, todayStr, lp.reason, u ? u.name : null, u ? (u.team_id || null) : null);
+      });
+
+      await sbFetch("attendance_logs?on_conflict=employee_id,work_date", {
+        method: "POST",
+        headers: {
+          "Prefer": "resolution=merge-duplicates,return=representation"
+        },
+        body: JSON.stringify(payloads)
+      });
+    } catch (_) {}
+  }
+
+  function isReportPendingToday() {
+    if (!currentUser || currentUser.role !== "employee") return false;
+    if (existingRecord && existingRecord.is_absent) return false;
+    const hasCheckout = !!(document.getElementById("checkOut").value || (existingRecord && existingRecord.check_out));
+    const hasSummary = !!(document.getElementById("dailySummary").value.trim() || (existingRecord && existingRecord.daily_summary));
+    return !(hasCheckout && hasSummary);
+  }
+
+  function updateNotifyButtonLabel() {
+    const btn = document.getElementById("notifyBtn");
+    const headerBtn = document.getElementById("headerNotifyBtn");
+
+    if (!("Notification" in window)) {
+      if (btn) btn.style.display = "none";
+      if (headerBtn) headerBtn.style.display = "none";
+      return;
+    }
+
+    let label = "تفعيل تنبيهات الجهاز";
+    if (Notification.permission === "granted") {
+      label = "تنبيهات الجهاز مفعّلة ✓";
+    } else if (Notification.permission === "denied") {
+      label = "التنبيهات محظورة من المتصفح";
+    }
+
+    if (btn) btn.textContent = label;
+    if (headerBtn) headerBtn.textContent = label;
+  }
+
+  async function requestNotificationPermission() {
+    if (!("Notification" in window)) return;
+    try {
+      await Notification.requestPermission();
+    } catch (_) {}
+    updateNotifyButtonLabel();
+    evaluateEveningReminder(true);
+  }
+
+  function sendBrowserReminder(message) {
+    if (!("Notification" in window)) return;
+    if (Notification.permission === "granted") {
+      try {
+        new Notification("تذكير إتمام ملخص التقرير اليومي", {
+          body: message,
+          tag: "evening-report-reminder"
+        });
+      } catch (_) {}
+    }
+  }
+
+  function evaluateEveningReminder(forceTrigger = false) {
+    const banner = document.getElementById("reminderBanner");
+    if (!currentUser || currentUser.role !== "employee") {
+      banner.classList.remove("show");
+      return;
+    }
+
+    const now = new Date();
+    const currentHour = now.getHours();
+    const titleEl = document.getElementById("reminderTitle");
+    const textEl = document.getElementById("reminderText");
+
+    if (currentHour < REMINDER_START_HOUR || !isReportPendingToday()) {
+      banner.classList.remove("show");
+      return;
+    }
+
+    const slotKey = `${getLocalTodayStr()}_${currentHour}`;
+    const msg = "الساعة تجاوزت 6:00 مساءً؛ يُرجى استكمال تسجيل الانصراف وكتابة ملخص التقرير اليومي ورفع السجل على السيرفر.";
+
+    titleEl.textContent = `تذكير دوري (كل ساعة بعد 6:00 مساءً) — الساعة ${String(currentHour).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    textEl.textContent = msg;
+    banner.classList.add("show");
+
+    if (forceTrigger || lastReminderKey !== slotKey) {
+      lastReminderKey = slotKey;
+      sendBrowserReminder(msg);
+    }
+  }
+
+  function updateStageBadge(rec = null) {
+    const pill = document.getElementById("stagePill");
+    if (!currentUser) {
+      pill.textContent = "الحالة: بانتظار تسجيل الدخول";
+      pill.style.background = "#f1f5f9";
+      pill.style.color = "#334155";
+      return;
+    }
+    if (currentUser.role === "super_admin") {
+      const cleanExecName = String(currentUser.name || "").replace(/^(أ\.?\s*)/, "");
+      pill.textContent = `الإدارة العليا: أ / ${cleanExecName}`;
+      pill.style.background = "#e0e7ff";
+      pill.style.color = "#3730a3";
+      return;
+    }
+    if (currentUser.role === "team_lead") {
+      pill.textContent = `مدير جروب: ${currentUser.name}`;
+      pill.style.background = "#ede9fe";
+      pill.style.color = "#5b21b6";
+      return;
+    }
+    if (rec && rec.is_absent) {
+      pill.textContent = "الحالة: غائب اليوم";
+      pill.style.background = "#fee2e2";
+      pill.style.color = "#991b1b";
+    } else if (rec && rec.check_in && !rec.check_out) {
+      pill.textContent = `الحالة: حاضر منذ ${rec.check_in.slice(0, 5)} (بانتظار الانصراف)`;
+      pill.style.background = "#fef9c3";
+      pill.style.color = "#854d0e";
+    } else if (rec && rec.check_in && rec.check_out) {
+      pill.textContent = `الحالة: مكتمل (${rec.check_in.slice(0, 5)} - ${rec.check_out.slice(0, 5)})`;
+      pill.style.background = "#dcfce7";
+      pill.style.color = "#166534";
+    } else {
+      pill.textContent = "الحالة: لم يُرفع حضور بعد";
+      pill.style.background = "#eff6ff";
+      pill.style.color = "#1d4ed8";
+    }
+  }
+
+  function isSuperAdminName(name) {
+    const clean = String(name || "").replace(/\s+/g, " ").trim();
+    return SUPER_ADMIN_NAMES.some(n => clean.includes(n));
+  }
+
+  async function handleLogin(isAutoLogin = false) {
+    const username = document.getElementById("loginUsername").value.trim();
+    const password = document.getElementById("loginPassword").value.trim();
+
+    if (!username || !password) {
+      if (!isAutoLogin) {
+        showStatus("يرجى إدخال اسم المستخدم وكلمة المرور.", false);
+      }
+      return;
+    }
+
+    const loginBtn = document.getElementById("loginBtn");
+    loginBtn.disabled = true;
+    loginBtn.textContent = isAutoLogin ? "جاري استئناف الجلسة..." : "جاري التحقق...";
+
+    try {
+      await autoPopulateEmptyYesterdayLogs();
+
+      let topMgmt = await sbFetch(
+        `top_management?username=eq.${encodeURIComponent(username)}&password=eq.${encodeURIComponent(password)}&is_active=eq.true&select=id,name,username`
+      ).catch(() => []);
+
+      if (!Array.isArray(topMgmt) || topMgmt.length === 0) {
+        topMgmt = await sbFetch(
+          `top_management?username=ilike.${encodeURIComponent(username)}&password=eq.${encodeURIComponent(password)}&is_active=eq.true&select=id,name,username`
+        ).catch(() => []);
+      }
+
+      if (Array.isArray(topMgmt) && topMgmt.length > 0) {
+        const exec = topMgmt[0];
+        saveUserSession({ username: exec.username || username, password });
+
+        currentUser = {
+          role: "super_admin",
+          id: exec.id,
+          name: exec.name,
+          username: exec.username,
+          team_id: null
+        };
+        await enterAdminDashboard(isAutoLogin);
+        return;
+      }
+
+      const managers = await sbFetch(
+        `managers?username=eq.${encodeURIComponent(username)}&password=eq.${encodeURIComponent(password)}&is_active=eq.true&select=*`
+      ).catch(() => []);
+
+      if (Array.isArray(managers) && managers.length > 0) {
+        const mgr = managers[0];
+        saveUserSession({ username, password });
+
+        const resolvedRole = (mgr.role === "team_lead" && mgr.team_id) ? "team_lead" : "super_admin";
+        currentUser = {
+          role: resolvedRole,
+          id: mgr.id,
+          name: mgr.name,
+          username: mgr.username,
+          team_id: mgr.team_id || null
+        };
+        await enterAdminDashboard(isAutoLogin);
+        return;
+      }
+
+      const employees = await sbFetch(
+        `employees?username=eq.${encodeURIComponent(username)}&password=eq.${encodeURIComponent(password)}&is_active=eq.true&select=*`
+      );
+
+      if (Array.isArray(employees) && employees.length > 0) {
+        const emp = employees[0];
+        saveUserSession({ username, password });
+
+        let empRole = String(emp.role || "employee").trim().toLowerCase();
+        if (isSuperAdminName(emp.name)) {
+          empRole = "super_admin";
+        }
+
+        if (empRole === "super_admin" || empRole === "team_lead") {
+          currentUser = {
+            role: empRole,
+            id: emp.id,
+            name: emp.name,
+            username: emp.username,
+            team_id: emp.team_id || null
+          };
+          await enterAdminDashboard(isAutoLogin);
+          return;
+        }
+
+        currentUser = {
+          role: "employee",
+          id: emp.id,
+          name: emp.name,
+          username: emp.username,
+          team_id: emp.team_id || null
+        };
+        document.getElementById("loginView").classList.add("hidden");
+        document.getElementById("adminView").classList.add("hidden");
+        document.getElementById("employeeView").classList.remove("hidden");
+        document.getElementById("headerNotifyBtn").classList.remove("hidden");
+        document.getElementById("headerSubtitle").textContent = "رفع الحضور أولاً للمتابعة، ثم استكمال الانصراف وملخص التقرير اليومي والعمل الإضافي";
+        document.getElementById("welcomeText").textContent = `أهلاً بك، ${currentUser.name}`;
+        const today = syncLockedTodayDate();
+
+        await Promise.all([
+          loadMyLeavePeriodsAndSyncToday(),
+          loadMyClientsAndTasks()
+        ]);
+
+        const logs = await sbFetch(
+          `attendance_logs?employee_id=eq.${encodeURIComponent(currentUser.id)}&work_date=eq.${encodeURIComponent(today)}&select=*`
+        );
+        existingRecord = Array.isArray(logs) && logs.length > 0 ? logs[0] : null;
+        fillForm(existingRecord);
+        updateStageBadge(existingRecord);
+        updateNotifyButtonLabel();
+        evaluateEveningReminder(false);
+
+        if (!existingRecord) {
+          showStatus(`مرحباً ${currentUser.name}؛ لا يوجد سجل لليوم (${today}) بعد، يمكنك تسجيل حضورك ورفعه الآن.`, true);
+        } else if (existingRecord.is_absent) {
+          showStatus(`مرحباً ${currentUser.name}؛ مسجل لك غياب اليوم (${today})${existingRecord.absence_reason ? `: ${existingRecord.absence_reason}` : ""}.`, true);
+        } else if (existingRecord.check_in && !existingRecord.check_out) {
+          showStatus(`مرحباً ${currentUser.name}؛ تم تحميل حضورك (${existingRecord.check_in.slice(0, 5)}). يمكنك الآن إضافة الانصراف وملخص التقرير اليومي.`, true);
+        } else {
+          showStatus(`مرحباً ${currentUser.name}؛ تم تحميل سجل اليوم (${today}).`, true);
+        }
+        return;
+      }
+
+      if (isAutoLogin) {
+        clearUserSession();
+      }
+      showStatus("اسم المستخدم أو كلمة المرور غير صحيحة أو الحساب موقوف.", false);
+    } catch (err) {
+      if (!isAutoLogin) {
+        showStatus("حدث خطأ أثناء تسجيل الدخول: " + err.message, false);
+      }
+    } finally {
+      loginBtn.disabled = false;
+      loginBtn.textContent = "تسجيل الدخول والبدء";
+    }
+  }
+
+  async function enterAdminDashboard(isAutoLogin = false) {
+    document.getElementById("loginView").classList.add("hidden");
+    document.getElementById("employeeView").classList.add("hidden");
+    document.getElementById("adminView").classList.remove("hidden");
+    document.getElementById("headerNotifyBtn").classList.add("hidden");
+
+    const welcomeBar = document.getElementById("adminWelcomeBar");
+    const superTeamBar = document.getElementById("superAdminTeamBar");
+    const superControlPanel = document.getElementById("superAdminControlPanel");
+    const newEmpTeamWrap = document.getElementById("newEmpTeamWrap");
+    const addEmpFormGrid = document.getElementById("addEmpFormGrid");
+
+    if (currentUser.role === "super_admin") {
+      selectedSuperAdminTeamId = "all";
+      welcomeBar.classList.add("super-admin-bar");
+      superTeamBar.classList.remove("hidden");
+      superControlPanel.classList.remove("hidden");
+      newEmpTeamWrap.classList.remove("hidden");
+      addEmpFormGrid.className = "grid-4";
+      document.getElementById("headerSubtitle").textContent = "لوحة الإدارة العليا — الاطلاع الشامل على جميع جروبات الشركة وإدارة الجروبات والمديرين";
+      const cleanExecName = String(currentUser.name || "").replace(/^(أ\.?\s*)/, "");
+      document.getElementById("adminWelcomeText").textContent = `مرحباً بك أ / ${cleanExecName} (الإدارة العليا)`;
+    } else {
+      selectedSuperAdminTeamId = currentUser.team_id || "none";
+      welcomeBar.classList.remove("super-admin-bar");
+      superTeamBar.classList.add("hidden");
+      superControlPanel.classList.add("hidden");
+      newEmpTeamWrap.classList.add("hidden");
+      addEmpFormGrid.className = "grid-3";
+      document.getElementById("headerSubtitle").textContent = "لوحة مدير الجروب — متابعة حضور موظفي الجروب وتصدير التقارير وإدارة أعضاء الجروب";
+      document.getElementById("adminWelcomeText").textContent = `مرحباً بك أ / ${currentUser.name} (مدير جروب)`;
+    }
+
+    updateStageBadge(null);
+    evaluateEveningReminder(false);
+    await loadAdminData();
+    syncLockedTodayDate();
+
+    if (isAutoLogin) {
+      showStatus(`تم استئناف الجلسة (${currentUser.name}) بنجاح.`, true);
+    } else {
+      showStatus(`تم تسجيل الدخول بنجاح (${currentUser.name}).`, true);
+    }
+  }
+
+  function logout() {
+    clearUserSession();
+    closeEmpDetailModal();
+    currentUser = null;
+    existingRecord = null;
+    adminLogsCache = [];
+    adminAllLogsRaw = [];
+    myLeavePeriods = [];
+    myClientsList = [];
+    myClientTasksList = [];
+    adminScopedClientsList = [];
+    adminScopedTasksList = [];
+    selectedSuperAdminTeamId = "all";
+    clearFormFields();
+    document.getElementById("myLeavePeriodsList").innerHTML = "";
+    document.getElementById("myClientsTasksContainer").innerHTML = "";
+    document.getElementById("empDueRemindersBox").classList.add("hidden");
+    document.getElementById("hasMultiLeave").checked = false;
+    toggleBox("hasMultiLeave", "multiLeaveBox");
+    document.getElementById("loginPassword").value = "";
+    document.getElementById("employeeView").classList.add("hidden");
+    document.getElementById("adminView").classList.add("hidden");
+    document.getElementById("headerNotifyBtn").classList.add("hidden");
+    document.getElementById("reminderBanner").classList.remove("show");
+    document.getElementById("loginView").classList.remove("hidden");
+    document.getElementById("headerSubtitle").textContent = "تسجيل الدخول بحساب الموظف أو مدير الجروب أو الإدارة العليا";
+    updateStageBadge(null);
+    clearStatus();
+  }
+
+  function applyAbsentState(absent) {
+    isAbsent = !!absent;
+    const btn = document.getElementById("absentBtn");
+    const box = document.getElementById("absenceBox");
+    const details = document.getElementById("attendanceDetails");
+    const checkoutBtn = document.getElementById("quickCheckoutBtn");
+
+    if (isAbsent) {
+      btn.className = "btn-danger-active";
+      btn.textContent = "تم تحديد: غياب";
+      box.classList.add("open");
+      details.classList.add("muted-section");
+      checkoutBtn.style.display = "none";
+
+      TIME_FIELDS.forEach(f => setTimeValue(f, ""));
+      ["dailySummary", "permReason", "otReason", "taskDone"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("hasPermission").checked = false;
+      document.getElementById("hasOvertime").checked = false;
+      toggleBox("hasPermission", "permBox");
+      toggleBox("hasOvertime", "otBox");
+    } else {
+      btn.className = "btn-danger-outline";
+      btn.textContent = "غياب";
+      box.classList.remove("open");
+      details.classList.remove("muted-section");
+      checkoutBtn.style.display = "";
+      document.getElementById("absenceReason").value = "";
+    }
+    evaluateEveningReminder(false);
+  }
+
+  function toggleAbsentMode() {
+    applyAbsentState(!isAbsent);
+  }
+
+  function buildTimeSlots() {
+    const slots = [];
+    for (let h = 0; h < 24; h++) {
+      for (let m = 0; m < 60; m += 15) {
+        slots.push(`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`);
+      }
+    }
+    TIME_FIELDS.forEach(field => {
+      const container = document.getElementById(`${field}_slots`);
+      if (!container) return;
+      container.innerHTML = slots.map(t =>
+        `<div class="menu-item" style="direction:ltr; text-align:center;" onclick="pickTimeSlot('${field}', '${t}')">${t}</div>`
+      ).join("");
+    });
+  }
+
+  function pickTimeSlot(field, hhmm) {
+    const [hh, mm] = hhmm.split(":");
+    document.getElementById(`${field}_hh`).value = hh;
+    document.getElementById(`${field}_mm`).value = mm;
+    document.getElementById(field).value = hhmm;
+    document.getElementById(`${field}_slots`).classList.remove("open");
+    evaluateEveningReminder(false);
+  }
+
+  function toggleTimeSlots(field) {
+    const target = document.getElementById(`${field}_slots`);
+    if (!target) return;
+    const wasOpen = target.classList.contains("open");
+    closeAllPopovers();
+    if (!wasOpen) target.classList.add("open");
+  }
+
+  function syncTime(field) {
+    let hh = document.getElementById(`${field}_hh`).value.replace(/\D/g, "").slice(0, 2);
+    let mm = document.getElementById(`${field}_mm`).value.replace(/\D/g, "").slice(0, 2);
+    document.getElementById(`${field}_hh`).value = hh;
+    document.getElementById(`${field}_mm`).value = mm;
+
+    if (hh.length === 2 && mm.length === 2) {
+      const hNum = Math.min(23, Math.max(0, parseInt(hh, 10)));
+      const mNum = Math.min(59, Math.max(0, parseInt(mm, 10)));
+      document.getElementById(field).value = `${String(hNum).padStart(2, "0")}:${String(mNum).padStart(2, "0")}`;
+    } else if (!hh && !mm) {
+      document.getElementById(field).value = "";
+    }
+    evaluateEveningReminder(false);
+  }
+
+  function setTimeValue(field, hhmm) {
+    if (!hhmm) {
+      document.getElementById(`${field}_hh`).value = "";
+      document.getElementById(`${field}_mm`).value = "";
+      document.getElementById(field).value = "";
+      return;
+    }
+    const clean = hhmm.slice(0, 5);
+    const [hh, mm] = clean.split(":");
+    document.getElementById(`${field}_hh`).value = hh || "";
+    document.getElementById(`${field}_mm`).value = mm || "";
+    document.getElementById(field).value = clean;
+  }
+
+  function closeAllPopovers() {
+    TIME_FIELDS.forEach(f => {
+      const el = document.getElementById(`${f}_slots`);
+      if (el) el.classList.remove("open");
+    });
+  }
+
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest(".time-picker-wrap")) {
+      closeAllPopovers();
+    }
+  });
+
+  function toggleBox(checkId, boxId) {
+    const checked = document.getElementById(checkId).checked;
+    document.getElementById(boxId).classList.toggle("open", checked);
+  }
+
+  const EARLY_CHECKOUT_HOUR = 17;
+  let pendingEarlyCheckoutCallback = null;
+
+  function isBeforeFivePm(dateObj = new Date()) {
+    return dateObj.getHours() < EARLY_CHECKOUT_HOUR;
+  }
+
+  function openEarlyCheckoutModal(timeStr, onConfirm) {
+    pendingEarlyCheckoutCallback = onConfirm;
+    const subEl = document.getElementById("earlyCheckoutSub");
+    const msgEl = document.getElementById("earlyCheckoutMsg");
+    if (subEl) subEl.textContent = `الوقت المحدد: ${timeStr} (قبل 17:00 / 5:00 مساءً)`;
+    if (msgEl) msgEl.textContent = `أنت تقوم بتسجيل الانصراف عند الساعة ${timeStr} وهو قبل الساعة 5:00 مساءً. هل تؤكد تسجيل الانصراف الآن؟`;
+    document.getElementById("earlyCheckoutModal").classList.remove("hidden");
+  }
+
+  function cancelEarlyCheckout() {
+    pendingEarlyCheckoutCallback = null;
+    document.getElementById("earlyCheckoutModal").classList.add("hidden");
+  }
+
+  async function confirmEarlyCheckoutAction() {
+    const cb = pendingEarlyCheckoutCallback;
+    cancelEarlyCheckout();
+    if (typeof cb === "function") {
+      await cb();
+    }
+  }
+
+  function setNow(inputId) {
+    if (isAbsent) return;
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    const formatted = `${hh}:${mm}`;
+
+    if (inputId === "checkOut" && isBeforeFivePm(now)) {
+      openEarlyCheckoutModal(formatted, () => {
+        setTimeValue("checkOut", formatted);
+        evaluateEveningReminder(false);
+        showStatus(`تم تحديد وقت الانصراف (${formatted}) بعد التأكيد؛ لا تنسَ الضغط على حفظ لتحديث السجل.`, true);
+      });
+      return;
+    }
+
+    setTimeValue(inputId, formatted);
+    evaluateEveningReminder(false);
+  }
+
+  function clearFormFields() {
+    TIME_FIELDS.forEach(f => setTimeValue(f, ""));
+    ["dailySummary", "permReason", "otReason", "taskDone", "absenceReason"].forEach(id => document.getElementById(id).value = "");
+    document.getElementById("hasPermission").checked = false;
+    document.getElementById("hasOvertime").checked = false;
+    toggleBox("hasPermission", "permBox");
+    toggleBox("hasOvertime", "otBox");
+    applyAbsentState(false);
+  }
+
+  function fillForm(rec) {
+    clearFormFields();
+    if (!rec) return;
+
+    if (rec.is_absent) {
+      applyAbsentState(true);
+      document.getElementById("absenceReason").value = rec.absence_reason || "";
+      return;
+    }
+
+    setTimeValue("checkIn", rec.check_in);
+    setTimeValue("checkOut", rec.check_out);
+    document.getElementById("dailySummary").value = rec.daily_summary || "";
+
+    document.getElementById("hasPermission").checked = !!rec.has_permission;
+    toggleBox("hasPermission", "permBox");
+    setTimeValue("permFrom", rec.perm_from);
+    setTimeValue("permTo", rec.perm_to);
+    document.getElementById("permReason").value = rec.perm_reason || "";
+
+    document.getElementById("hasOvertime").checked = !!rec.has_overtime;
+    toggleBox("hasOvertime", "otBox");
+    setTimeValue("otFrom", rec.ot_from);
+    setTimeValue("otTo", rec.ot_to);
+    document.getElementById("otReason").value = rec.ot_reason || "";
+    document.getElementById("taskDone").value = rec.task_done || "";
+  }
+
+  async function checkInNowAndUpload() {
+    if (!currentUser || currentUser.role !== "employee") return;
+    if (isAbsent) {
+      showStatus("أنت محدد كغائب اليوم؛ ألغِ وضع الغياب أولاً لتسجيل الحضور.", false);
+      return;
+    }
+    setNow("checkIn");
+    await saveRecord(true);
+  }
+
+  async function quickCheckoutAndSave() {
+    if (!currentUser || currentUser.role !== "employee") return;
+    if (isAbsent) {
+      showStatus("الموظف محدد كغائب اليوم؛ اضغط على «حفظ / تحديث السجل» لحفظ الغياب وسببه.", false);
+      return;
+    }
+
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    const formatted = `${hh}:${mm}`;
+
+    if (isBeforeFivePm(now)) {
+      openEarlyCheckoutModal(formatted, async () => {
+        setTimeValue("checkOut", formatted);
+        evaluateEveningReminder(false);
+        await saveRecord(false);
+      });
+      return;
+    }
+
+    setTimeValue("checkOut", formatted);
+    await saveRecord(false);
+  }
+
+  async function saveRecord(isCheckInOnly = false) {
+    if (!currentUser || currentUser.role !== "employee") {
+      showStatus("يرجى تسجيل الدخول بحساب الموظف أولاً.", false);
+      return;
+    }
+
+    const workDateVal = syncLockedTodayDate();
+    const absenceReasonVal = document.getElementById("absenceReason").value.trim();
+
+    if (isAbsent && !absenceReasonVal) {
+      showStatus("يرجى كتابة سبب الغياب قبل الحفظ.", false);
+      document.getElementById("absenceReason").focus();
+      return;
+    }
+
+    const enteredCheckIn = document.getElementById("checkIn").value || null;
+    const prevCheckIn = existingRecord && !existingRecord.is_absent && existingRecord.check_in
+      ? existingRecord.check_in.slice(0, 5)
+      : null;
+    const finalCheckIn = enteredCheckIn || prevCheckIn;
+
+    if (!isAbsent && !finalCheckIn) {
+      showStatus("يرجى تحديد وقت بداية الحضور أو الضغط على «تسجيل حضور الآن ورفعه».", false);
+      return;
+    }
+
+    const hasPerm = document.getElementById("hasPermission").checked;
+
+    const payload = isAbsent
+      ? buildAbsentPayload(currentUser.id, workDateVal, absenceReasonVal, currentUser.name, currentUser.team_id || null)
+      : {
+          employee_id: currentUser.id,
+          name: currentUser.name,
+          work_date: workDateVal,
+          is_absent: false,
+          absence_reason: null,
+          check_in: finalCheckIn,
+          check_out: isCheckInOnly
+            ? (existingRecord && existingRecord.check_out ? existingRecord.check_out.slice(0, 5) : null)
+            : (document.getElementById("checkOut").value || null),
+          daily_summary: document.getElementById("dailySummary").value.trim() || null,
+          has_permission: hasPerm,
+          perm_from: hasPerm ? (document.getElementById("permFrom").value || null) : null,
+          perm_to: hasPerm ? (document.getElementById("permTo").value || null) : null,
+          perm_reason: hasPerm ? (document.getElementById("permReason").value.trim() || null) : null,
+          has_overtime: document.getElementById("hasOvertime").checked,
+          ot_from: document.getElementById("otFrom").value || null,
+          ot_to: document.getElementById("otTo").value || null,
+          ot_reason: document.getElementById("otReason").value.trim() || null,
+          task_done: document.getElementById("taskDone").value.trim() || null,
+          updated_at: new Date().toISOString()
+        };
+
+    try {
+      const savedRows = await sbFetch("attendance_logs?on_conflict=employee_id,work_date", {
+        method: "POST",
+        headers: {
+          "Prefer": "resolution=merge-duplicates,return=representation"
+        },
+        body: JSON.stringify(payload)
+      });
+      existingRecord = Array.isArray(savedRows) && savedRows.length > 0 ? savedRows[0] : payload;
+      fillForm(existingRecord);
+      updateStageBadge(existingRecord);
+      evaluateEveningReminder(false);
+
+      if (isAbsent) {
+        showStatus("تم رفع الغياب وسببه إلى السيرفر بنجاح.", true);
+      } else if (isCheckInOnly) {
+        showStatus(`تم رفع حضورك (${finalCheckIn}) إلى السيرفر بنجاح؛ يمكنك إضافة الانصراف وملخص التقرير اليومي عند نهاية الدوام.`, true);
+      } else {
+        showStatus("تم حفظ وتحديث جميع بيانات السجل وملخص التقرير اليومي على السيرفر بنجاح.", true);
+      }
+    } catch (err) {
+      showStatus("حدث خطأ أثناء الحفظ: " + err.message, false);
+    }
+  }
+
+  async function subscribeEmployeeToPush() {
+    if (!currentUser || currentUser.role !== "employee") {
+      showStatus("يرجى تسجيل الدخول بحساب الموظف أولاً.", false);
+      return;
+    }
+
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+      showStatus("المتصفح أو الجهاز لا يدعم إشعارات الخلفية.", false);
+      return;
+    }
+
+    const permission = await Notification.requestPermission();
+    updateNotifyButtonLabel();
+    if (permission !== "granted") {
+      showStatus("لم يتم السماح بالإشعارات من الجهاز.", false);
+      return;
+    }
+
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      let subscription = await registration.pushManager.getSubscription();
+
+      if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+        });
+      }
+
+      const subData = subscription.toJSON();
+      await sbFetch("push_subscriptions?on_conflict=employee_id,endpoint", {
+        method: "POST",
+        body: JSON.stringify({
+          employee_id: currentUser.id,
+          endpoint: subData.endpoint,
+          p256dh: subData.keys.p256dh,
+          auth: subData.keys.auth,
+          user_agent: navigator.userAgent,
+          is_active: true,
+          updated_at: new Date().toISOString()
+        })
+      });
+
+      showStatus("تم تفعيل تنبيهات الجهاز وربطها بحسابك بنجاح.", true);
+    } catch (err) {
+      showStatus("حدث خطأ أثناء حفظ اشتراك الإشعارات: " + err.message, false);
+    }
+  }
+
+  document.getElementById("notifyBtn").onclick = subscribeEmployeeToPush;
+
+  function populateTeamDropdowns() {
+    const teamFilterSel = document.getElementById("adminTeamFilterSelect");
+    const newLeadTeamSel = document.getElementById("newLeadTeam");
+    const newEmpTeamSel = document.getElementById("newEmpTeam");
+
+    const optionsHtml = adminTeamsList.map(t =>
+      `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`
+    ).join("");
+
+    if (teamFilterSel) {
+      const prev = selectedSuperAdminTeamId || "all";
+      teamFilterSel.innerHTML = `<option value="all">جميع جروبات الشركة (الكل)</option>` + optionsHtml;
+      teamFilterSel.value = prev;
+    }
+    if (newLeadTeamSel) {
+      newLeadTeamSel.innerHTML = `<option value="">اختر الجروب...</option>` + optionsHtml;
+    }
+    if (newEmpTeamSel) {
+      newEmpTeamSel.innerHTML = `<option value="">بدون جروب محدد</option>` + optionsHtml;
+    }
+  }
+
+  function onSuperAdminTeamChange() {
+    const sel = document.getElementById("adminTeamFilterSelect");
+    selectedSuperAdminTeamId = sel ? sel.value : "all";
+    applyAdminScopeAndRender();
+  }
+
+  async function addNewGroup() {
+    if (!currentUser || currentUser.role !== "super_admin") return;
+    const inputEl = document.getElementById("newGroupName");
+    const groupName = inputEl.value.trim();
+
+    if (!groupName) {
+      showStatus("يرجى إدخال اسم الجروب الجديد أولاً.", false);
+      return;
+    }
+
+    const btn = document.getElementById("addGroupBtn");
+    btn.disabled = true;
+    btn.textContent = "جاري الإضافة...";
+
+    try {
+      await sbFetch("teams", {
+        method: "POST",
+        headers: { "Prefer": "return=representation" },
+        body: JSON.stringify({ name: groupName })
+      });
+
+      inputEl.value = "";
+      showStatus(`تم إنشاء الجروب (${groupName}) بنجاح.`, true);
+      await loadAdminData();
+    } catch (err) {
+      showStatus("تعذر إضافة الجروب (تأكد من إنشاء جدول teams في Supabase): " + err.message, false);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "+ إضافة جروب جديد";
+    }
+  }
+
+  async function deleteGroup(teamId) {
+    if (!currentUser || currentUser.role !== "super_admin") return;
+    const teamName = adminTeamsMap[teamId] || "الجروب";
+    if (!confirm(`هل تريد حذف (${teamName})؟\nملاحظة: يجب أن لا يكون مرتبطاً بموظفين أو سجلات تمنع الحذف.`)) return;
+
+    try {
+      await sbFetch(`teams?id=eq.${encodeURIComponent(teamId)}`, { method: "DELETE" });
+      if (selectedSuperAdminTeamId === teamId) selectedSuperAdminTeamId = "all";
+      showStatus(`تم حذف (${teamName}) بنجاح.`, true);
+      await loadAdminData();
+    } catch (err) {
+      showStatus("تعذر حذف الجروب (تأكد من نقل أو فك ارتباط الموظفين به أولاً): " + err.message, false);
+    }
+  }
+
+  async function addTeamLeadAccount() {
+    if (!currentUser || currentUser.role !== "super_admin") return;
+    const nameEl = document.getElementById("newLeadName");
+    const teamEl = document.getElementById("newLeadTeam");
+    const userEl = document.getElementById("newLeadUsername");
+    const passEl = document.getElementById("newLeadPassword");
+
+    const name = nameEl.value.trim();
+    const teamId = teamEl.value;
+    const username = userEl.value.trim();
+    const password = passEl.value.trim();
+
+    if (!name || !teamId || !username || !password) {
+      showStatus("يرجى إدخال اسم مدير الجروب واختيار الجروب واسم المستخدم وكلمة المرور.", false);
+      return;
+    }
+
+    const btn = document.getElementById("addLeadBtn");
+    btn.disabled = true;
+    btn.textContent = "جاري الإنشاء...";
+
+    try {
+      const createdRows = await sbFetch("employees", {
+        method: "POST",
+        headers: { "Prefer": "return=representation" },
+        body: JSON.stringify({
+          name,
+          username,
+          password,
+          pin: "0000",
+          role: "team_lead",
+          team_id: teamId,
+          is_active: true
+        })
+      });
+
+      const created = Array.isArray(createdRows) ? createdRows[0] : createdRows;
+      if (created && created.role !== "team_lead") {
+        showStatus(`تنبيه: تم إنشاء الحساب (${name}) ولكن قاعدة البيانات أعادت role = "${created.role || "فارغ"}" بدلاً من team_lead.`, false);
+        await loadAdminData();
+        return;
+      }
+
+      nameEl.value = "";
+      teamEl.value = "";
+      userEl.value = "";
+      passEl.value = "";
+      showStatus(`تم إنشاء حساب مدير الجروب (${name}) وربطه بجروب (${adminTeamsMap[teamId] || ""}) بنجاح.`, true);
+      await loadAdminData();
+    } catch (err) {
+      showStatus("تعذر إنشاء حساب مدير الجروب: " + err.message, false);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "+ إنشاء حساب مدير جروب";
+    }
+  }
+
+  function renderSuperAdminGroupsAndLeads() {
+    if (!currentUser || currentUser.role !== "super_admin") return;
+
+    const groupsContainer = document.getElementById("groupsMgmtList");
+    if (!adminTeamsList.length) {
+      groupsContainer.innerHTML = '<div class="hint">لا توجد جروبات مسجلة بعد. أضف أول جروب من الأعلى.</div>';
+    } else {
+      groupsContainer.innerHTML = adminTeamsList.map(t => {
+        const leads = adminAllUsersList.filter(u => u.role === "team_lead" && u.team_id === t.id);
+        const membersCount = adminAllUsersList.filter(u => (u.role === "employee" || !u.role) && u.team_id === t.id).length;
+        const leadNames = leads.length ? leads.map(l => l.name).join("، ") : "لم يُعيَّن مدير بعد";
+        return `
+          <div class="emp-mgmt-row">
+            <div>
+              <div class="live-emp-name"><span dir="auto">${escapeHtml(t.name)}</span> <span class="status-pill pill-team" dir="rtl" style="margin-right:6px; display:inline-block;">${membersCount} موظف</span></div>
+              <div class="live-emp-sub">مدير الجروب: ${escapeHtml(leadNames)}</div>
+            </div>
+            <div class="emp-mgmt-actions">
+              <button type="button" class="btn-outline sm-btn" onclick="document.getElementById('adminTeamFilterSelect').value='${t.id}'; onSuperAdminTeamChange();">عرض تقارير الجروب</button>
+              <button type="button" class="btn-danger-outline sm-btn" onclick="deleteGroup('${t.id}')">حذف الجروب</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    const leadsContainer = document.getElementById("teamLeadsMgmtList");
+    const teamLeads = adminAllUsersList.filter(u => u.role === "team_lead");
+    if (!teamLeads.length) {
+      leadsContainer.innerHTML = '<div class="hint">لا يوجد مديرو جروبات مضافون حتى الآن.</div>';
+    } else {
+      leadsContainer.innerHTML = teamLeads.map(lead => {
+        const active = lead.is_active !== false;
+        const tName = adminTeamsMap[lead.team_id] || "غير محدد";
+        const pillHtml = active
+          ? '<span class="status-pill pill-lead">مدير جروب (نشط)</span>'
+          : '<span class="status-pill pill-inactive">موقوف</span>';
+        const toggleBtnHtml = active
+          ? `<button type="button" class="warn-btn sm-btn" onclick="toggleEmployeeActive('${lead.id}', false)">إيقاف الحساب</button>`
+          : `<button type="button" class="btn-outline sm-btn" onclick="toggleEmployeeActive('${lead.id}', true)">إعادة تفعيل</button>`;
+
+        return `
+          <div class="emp-mgmt-row">
+            <div>
+              <div class="live-emp-name">${escapeHtml(lead.name)} <span class="status-pill pill-team" style="margin-right:6px;">${escapeHtml(tName)}</span></div>
+              <div class="live-emp-sub">اسم المستخدم: ${escapeHtml(lead.username || "---")}</div>
+            </div>
+            <div class="emp-mgmt-actions">
+              ${pillHtml}
+              <button type="button" class="btn-outline sm-btn" onclick="editEmployeePassword('${lead.id}')">تغيير كلمة المرور</button>
+              ${toggleBtnHtml}
+              <button type="button" class="btn-danger-outline sm-btn" onclick="deleteEmployeePermanently('${lead.id}')">حذف نهائي</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+  }
+
+  function classifyEmployeeToday(emp, todayRec, nowHour) {
+    if (!todayRec) {
+      return {
+        category: "not_checked_in",
+        badgeText: "لم يثبت حضوره",
+        badgeClass: "pill-not-checked",
+        checkedIn: false,
+        checkInStr: "--:--",
+        checkOutStr: "--:--",
+        reportStatus: "لم يُكتب بعد",
+        record: null
+      };
+    }
+
+    if (todayRec.is_absent) {
+      return {
+        category: "completed",
+        badgeText: "غائب",
+        badgeClass: "pill-done",
+        checkedIn: false,
+        checkInStr: "--:--",
+        checkOutStr: "--:--",
+        reportStatus: todayRec.absence_reason ? `سبب الغياب: ${todayRec.absence_reason}` : "غائب",
+        record: todayRec
+      };
+    }
+
+    const hasCheckIn = !!todayRec.check_in;
+    const hasCheckOut = !!todayRec.check_out;
+    const hasSummary = !!(todayRec.daily_summary && todayRec.daily_summary.trim());
+    const checkInStr = hasCheckIn ? todayRec.check_in.slice(0, 5) : "--:--";
+    const checkOutStr = hasCheckOut ? todayRec.check_out.slice(0, 5) : "--:--";
+    const reportStatus = hasSummary ? "تمت كتابة التقرير" : "لم يُكتب بعد";
+
+    if (!hasCheckIn) {
+      return {
+        category: "not_checked_in",
+        badgeText: "لم يثبت حضوره",
+        badgeClass: "pill-not-checked",
+        checkedIn: false,
+        checkInStr,
+        checkOutStr,
+        reportStatus,
+        record: todayRec
+      };
+    }
+
+    const isAfter6Pm = nowHour >= REMINDER_START_HOUR;
+    if (isAfter6Pm && (!hasCheckOut || !hasSummary)) {
+      const missingParts = [];
+      if (!hasCheckOut) missingParts.push("الانصراف");
+      if (!hasSummary) missingParts.push("تقرير المهام");
+      return {
+        category: "pending_pm",
+        badgeText: `معلّق بعد 6 م (${missingParts.join(" + ")})`,
+        badgeClass: "pill-pending-pm",
+        checkedIn: true,
+        checkInStr,
+        checkOutStr,
+        reportStatus,
+        record: todayRec
+      };
+    }
+
+    if (hasCheckOut && hasSummary) {
+      return {
+        category: "completed",
+        badgeText: "مكتمل",
+        badgeClass: "pill-done",
+        checkedIn: true,
+        checkInStr,
+        checkOutStr,
+        reportStatus,
+        record: todayRec
+      };
+    }
+
+    return {
+      category: "active_am",
+      badgeText: "حاضر الآن",
+      badgeClass: "pill-active",
+      checkedIn: true,
+      checkInStr,
+      checkOutStr,
+      reportStatus,
+      record: todayRec
+    };
+  }
+
+  function buildTodayStatusList() {
+    const today = getLocalTodayStr();
+    const nowHour = new Date().getHours();
+    const todayLogsByEmp = {};
+
+    adminLogsCache.forEach(rec => {
+      if (rec.work_date === today) {
+        todayLogsByEmp[rec.employee_id] = rec;
+      }
+    });
+
+    adminTodayStatusRows = adminActiveEmployeesList.map(emp => {
+      const info = classifyEmployeeToday(emp, todayLogsByEmp[emp.id], nowHour);
+      const empOpenTasks = adminScopedTasksList.filter(t => t.employee_id === emp.id && !t.is_done).length;
+      return {
+        id: emp.id,
+        name: emp.name,
+        teamName: adminTeamsMap[emp.team_id] || "",
+        openTasksCount: empOpenTasks,
+        ...info
+      };
+    });
+
+    const totalEmps = adminTodayStatusRows.length;
+    const checkedInCount = adminTodayStatusRows.filter(r => r.checkedIn).length;
+    const notCheckedInCount = adminTodayStatusRows.filter(r => r.category === "not_checked_in").length;
+    const pendingPmCount = adminTodayStatusRows.filter(r => r.category === "pending_pm").length;
+    const completedCount = adminTodayStatusRows.filter(r => r.category === "completed").length;
+
+    document.getElementById("kpiTotalEmps").textContent = totalEmps;
+    document.getElementById("kpiCheckedIn").textContent = checkedInCount;
+    document.getElementById("kpiNotCheckedIn").textContent = notCheckedInCount;
+    document.getElementById("kpiPendingPm").textContent = pendingPmCount;
+    document.getElementById("kpiCompleted").textContent = completedCount;
+
+    renderFilteredTodayList();
+  }
+
+  function setAdminFilter(filterKey, btnEl) {
+    currentAdminFilter = filterKey;
+    document.querySelectorAll(".filter-chip").forEach(chip => chip.classList.remove("active"));
+    if (btnEl) btnEl.classList.add("active");
+    renderFilteredTodayList();
+  }
+
+  function renderFilteredTodayList() {
+    const container = document.getElementById("liveEmployeesList");
+    const filtered = currentAdminFilter === "all"
+      ? adminTodayStatusRows
+      : adminTodayStatusRows.filter(r => r.category === currentAdminFilter);
+
+    if (!filtered.length) {
+      container.innerHTML = '<div class="section-box" style="text-align:center; margin-bottom:0;">لا يوجد موظفون ضمن هذا التصنيف حالياً.</div>';
+      return;
+    }
+
+    container.innerHTML = filtered.map(item => `
+      <div class="live-item" onclick="openEmpDetailModal('${item.id}')">
+        <div>
+          <div class="live-emp-name">
+            ${escapeHtml(item.name)}
+            ${item.teamName && currentUser && currentUser.role === "super_admin" ? `<span class="status-pill pill-team" style="margin-right:6px;">${escapeHtml(item.teamName)}</span>` : ""}
+            ${item.openTasksCount > 0 ? `<span class="status-pill pill-pending-pm" style="margin-right:6px;">${item.openTasksCount} متابعة معلّقة</span>` : ""}
+            <span class="live-emp-link-hint">← عرض التفاصيل</span>
+          </div>
+          <div class="live-emp-sub">الحضور: ${item.checkInStr} • الانصراف: ${item.checkOutStr} • التقرير: ${escapeHtml(item.reportStatus)}</div>
+        </div>
+        <span class="status-pill ${item.badgeClass}">${escapeHtml(item.badgeText)}</span>
+      </div>
+    `).join("");
+  }
+
+  function openEmpDetailModal(empId) {
+    const row = adminTodayStatusRows.find(r => r.id === empId);
+    const empObj = adminAllUsersList.find(u => u.id === empId);
+    if (!row && !empObj) return;
+
+    const empName = row ? row.name : empObj.name;
+    const teamName = row ? row.teamName : (adminTeamsMap[empObj.team_id] || "");
+    const badgeText = row ? row.badgeText : "متابعة";
+
+    const modal = document.getElementById("empDetailModal");
+    const titleEl = document.getElementById("detailModalTitle");
+    const subEl = document.getElementById("detailModalSub");
+    const bodyEl = document.getElementById("detailModalBody");
+
+    titleEl.textContent = empName;
+    subEl.textContent = `التاريخ: ${getLocalTodayStr()}${teamName ? ` • الجروب: ${teamName}` : ""} • الحالة الحالية: ${badgeText}`;
+
+    const rec = row ? row.record : null;
+    let attendanceSectionHtml = "";
+
+    if (!rec) {
+      attendanceSectionHtml = `
+        <div class="detail-block">
+          <div class="detail-label">حالة سجل الحضور اليومي</div>
+          <div class="detail-val">لم يقم الموظف بتسجيل حضور أو غياب لهذا اليوم حتى الآن.</div>
+        </div>
+      `;
+    } else if (rec.is_absent) {
+      attendanceSectionHtml = `
+        <div class="detail-block">
+          <div class="detail-label">الحالة</div>
+          <div class="detail-val">غائب</div>
+        </div>
+        <div class="detail-block">
+          <div class="detail-label">سبب الغياب</div>
+          <div class="detail-val">${escapeHtml(rec.absence_reason || "لم يُذكر سبب الغياب")}</div>
+        </div>
+      `;
+    } else {
+      const checkIn = rec.check_in ? rec.check_in.slice(0, 5) : "--:--";
+      const checkOut = rec.check_out ? rec.check_out.slice(0, 5) : "--:--";
+      const duration = calcWorkDuration(checkIn, checkOut, false) || "--:--";
+
+      let permHtml = `<div class="detail-val">لا يوجد استئذان</div>`;
+      if (rec.has_permission) {
+        const pFrom = rec.perm_from ? rec.perm_from.slice(0, 5) : "--:--";
+        const pTo = rec.perm_to ? rec.perm_to.slice(0, 5) : "--:--";
+        permHtml = `<div class="detail-val">من ${pFrom} إلى ${pTo}${rec.perm_reason ? ` — السبب: ${escapeHtml(rec.perm_reason)}` : ""}</div>`;
+      }
+
+      let otHtml = `<div class="detail-val">لا يوجد عمل إضافي</div>`;
+      if (rec.has_overtime) {
+        const oFrom = rec.ot_from ? rec.ot_from.slice(0, 5) : "--:--";
+        const oTo = rec.ot_to ? rec.ot_to.slice(0, 5) : "--:--";
+        otHtml = `<div class="detail-val">من ${oFrom} إلى ${oTo}${rec.ot_reason ? ` — السبب: ${escapeHtml(rec.ot_reason)}` : ""}${rec.task_done ? `\nالمهمة الإضافية: ${escapeHtml(rec.task_done)}` : ""}</div>`;
+      }
+
+      attendanceSectionHtml = `
+        <div class="grid-2" style="gap:10px; margin-bottom:12px;">
+          <div class="detail-block" style="margin-bottom:0;">
+            <div class="detail-label">بداية الحضور</div>
+            <div class="detail-val">${checkIn}</div>
+          </div>
+          <div class="detail-block" style="margin-bottom:0;">
+            <div class="detail-label">موعد الانصراف (مدة الدوام: ${duration})</div>
+            <div class="detail-val">${checkOut}</div>
+          </div>
+        </div>
+        <div class="detail-block">
+          <div class="detail-label">ملخص التقرير اليومي</div>
+          <div class="detail-val">${escapeHtml(rec.daily_summary && rec.daily_summary.trim() ? rec.daily_summary : "لم يُكتب ملخص التقرير اليومي بعد")}</div>
+        </div>
+        <div class="detail-block">
+          <div class="detail-label">الاستئذان</div>
+          ${permHtml}
+        </div>
+        <div class="detail-block">
+          <div class="detail-label">العمل الإضافي</div>
+          ${otHtml}
+        </div>
+      `;
+    }
+
+    // قسم العملاء والمهام والتذكيرات الخاصة بهذا الموظف
+    const empClients = adminScopedClientsList.filter(c => c.employee_id === empId);
+    const empTasks = adminScopedTasksList.filter(t => t.employee_id === empId);
+    const cNameById = {};
+    empClients.forEach(c => { cNameById[c.id] = c.client_name; });
+
+    const clientsNamesText = empClients.length
+      ? empClients.map(c => c.client_name).join("، ")
+      : "لم يضف عملاء بعد";
+
+    const tasksListModalHtml = empTasks.length
+      ? empTasks.map(t => {
+          const cName = cNameById[t.client_id] || "عميل";
+          const typeLbl = TASK_TYPE_LABELS[t.item_type] || "ملاحظة";
+          const stateLbl = t.is_done ? "✓ منجز" : "⏳ معلّق";
+          return `<div style="padding:7px 0; border-bottom:1px dashed #e2e8f0; font-size:13.5px;">
+            <strong>[${escapeHtml(cName)}]</strong> — <em>${escapeHtml(typeLbl)}</em> (${stateLbl}): ${escapeHtml(t.description)}
+            ${t.due_date ? `<span style="color:#b45309; font-size:12px;"> • تذكير: ${escapeHtml(t.due_date)}</span>` : ""}
+          </div>`;
+        }).join("")
+      : `<div class="detail-val" style="font-weight:500; color:var(--muted);">لا توجد مهام أو نواقص أو ملاحظات مسجلة لهذا الموظف.</div>`;
+
+    const clientsTasksSectionHtml = `
+      <div class="detail-block" style="margin-bottom:0; background:#f5f7ff; border-color:#c7d2fe;">
+        <div class="detail-label" style="color:#3730a3;">العملاء التابعون للموظف (${empClients.length})</div>
+        <div class="detail-val" style="margin-bottom:10px;">${escapeHtml(clientsNamesText)}</div>
+        <div class="detail-label" style="color:#3730a3;">مهام المتابعة / المطلوب من العميل / التذكيرات (${empTasks.length})</div>
+        ${tasksListModalHtml}
+      </div>
+    `;
+
+    bodyEl.innerHTML = attendanceSectionHtml + clientsTasksSectionHtml;
+    modal.classList.remove("hidden");
+  }
+
+  function closeEmpDetailModal() {
+    document.getElementById("empDetailModal").classList.add("hidden");
+  }
+
+  async function addEmployee() {
+    const nameEl = document.getElementById("newEmpName");
+    const userEl = document.getElementById("newEmpUsername");
+    const passEl = document.getElementById("newEmpPassword");
+    const teamEl = document.getElementById("newEmpTeam");
+
+    const name = nameEl.value.trim();
+    const username = userEl.value.trim();
+    const password = passEl.value.trim();
+
+    let assignedTeamId = null;
+    if (currentUser.role === "team_lead") {
+      assignedTeamId = currentUser.team_id || null;
+    } else if (currentUser.role === "super_admin") {
+      assignedTeamId = teamEl && teamEl.value ? teamEl.value : null;
+    }
+
+    if (!name || !username || !password) {
+      showStatus("يرجى إدخال اسم الموظف واسم المستخدم وكلمة المرور.", false);
+      return;
+    }
+
+    const btn = document.getElementById("addEmpBtn");
+    btn.disabled = true;
+    btn.textContent = "جاري الإضافة...";
+
+    try {
+      await sbFetch("employees", {
+        method: "POST",
+        headers: {
+          "Prefer": "return=representation"
+        },
+        body: JSON.stringify({
+          name,
+          username,
+          password,
+          pin: "0000",
+          role: "employee",
+          team_id: assignedTeamId,
+          is_active: true
+        })
+      });
+
+      nameEl.value = "";
+      userEl.value = "";
+      passEl.value = "";
+      if (teamEl) teamEl.value = "";
+      showStatus(`تمت إضافة الموظف (${name}) بنجاح.`, true);
+      await loadAdminData();
+    } catch (err) {
+      showStatus("تعذر إضافة الموظف: " + err.message, false);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "إضافة موظف جديد";
+    }
+  }
+
+  async function editEmployeePassword(empId) {
+    const emp = adminAllUsersList.find(e => e.id === empId);
+    if (!emp) return;
+
+    const nextPass = prompt(`أدخل كلمة المرور الجديدة للحساب (${emp.name}):`);
+    if (nextPass === null) return;
+    const trimmedPass = nextPass.trim();
+    if (!trimmedPass) {
+      showStatus("لا يمكن أن تكون كلمة المرور فارغة.", false);
+      return;
+    }
+
+    try {
+      await sbFetch(`employees?id=eq.${encodeURIComponent(empId)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ password: trimmedPass })
+      });
+      showStatus(`تم تحديث كلمة مرور (${emp.name}) بنجاح.`, true);
+      await loadAdminData();
+    } catch (err) {
+      showStatus("تعذر تحديث كلمة المرور: " + err.message, false);
+    }
+  }
+
+  async function toggleEmployeeActive(empId, nextActive) {
+    const emp = adminAllUsersList.find(e => e.id === empId);
+    const label = emp ? emp.name : "الحساب";
+    const actionText = nextActive ? "تفعيل" : "إيقاف";
+
+    if (!confirm(`هل تريد ${actionText} حساب (${label})؟`)) return;
+
+    try {
+      await sbFetch(`employees?id=eq.${encodeURIComponent(empId)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ is_active: !!nextActive })
+      });
+      showStatus(`تم ${actionText} حساب (${label}) بنجاح.`, true);
+      await loadAdminData();
+    } catch (err) {
+      showStatus("تعذر تحديث حالة الحساب: " + err.message, false);
+    }
+  }
+
+  async function deleteEmployeePermanently(empId) {
+    const emp = adminAllUsersList.find(e => e.id === empId);
+    if (!emp) return;
+
+    const ok1 = confirm(
+      `تحذير: سيتم حذف حساب (${emp.name}) نهائياً.\nملاحظة: إذا كانت له سجلات حضور مرتبطة في قاعدة البيانات فقد يتطلب الأمر حذف سجلاته أولاً أو الاكتفاء بإيقاف حسابه.`
+    );
+    if (!ok1) return;
+
+    const typed = prompt(`لتأكيد الحذف النهائي للحساب (${emp.name})، اكتب: حذف`);
+    if ((typed || "").trim() !== "حذف") {
+      showStatus("تم إلغاء الحذف لعدم مطابقة كلمة التأكيد.", false);
+      return;
+    }
+
+    try {
+      await sbFetch(`push_subscriptions?employee_id=eq.${encodeURIComponent(empId)}`, {
+        method: "DELETE"
+      }).catch(() => {});
+
+      await sbFetch(`employees?id=eq.${encodeURIComponent(empId)}`, {
+        method: "DELETE"
+      });
+
+      showStatus(`تم حذف حساب (${emp.name}) نهائياً.`, true);
+      await loadAdminData();
+    } catch (err) {
+      showStatus("تعذر حذف الحساب (قد توجد سجلات مرتبطة به؛ يُنصح بإيقاف الحساب بدلاً من حذفه): " + err.message, false);
+    }
+  }
+
+  async function updateEmployeeTeam(empId, nextTeamId) {
+    if (!currentUser || currentUser.role !== "super_admin") return;
+    const emp = adminAllUsersList.find(e => e.id === empId);
+    const empName = emp ? emp.name : "الموظف";
+    const resolvedTeamId = nextTeamId || null;
+    const teamLabel = resolvedTeamId ? (adminTeamsMap[resolvedTeamId] || "الجروب") : "بدون جروب";
+
+    try {
+      await sbFetch(`employees?id=eq.${encodeURIComponent(empId)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ team_id: resolvedTeamId })
+      });
+      showStatus(`تم تحديث جروب (${empName}) إلى: ${teamLabel}.`, true);
+      await loadAdminData();
+    } catch (err) {
+      showStatus("تعذر تحديث جروب الموظف: " + err.message, false);
+    }
+  }
+
+  function renderEmployeesManagement() {
+    const container = document.getElementById("employeesMgmtList");
+    if (!adminAllEmployeesList.length) {
+      container.innerHTML = '<div class="hint" style="text-align:center;">لا يوجد موظفون مسجلون ضمن هذا النطاق حالياً.</div>';
+      return;
+    }
+
+    container.innerHTML = adminAllEmployeesList.map(emp => {
+      const active = emp.is_active !== false;
+      const tName = adminTeamsMap[emp.team_id] || "";
+      const pillHtml = active
+        ? '<span class="status-pill pill-done">نشط</span>'
+        : '<span class="status-pill pill-inactive">موقوف</span>';
+      const toggleBtnHtml = active
+        ? `<button type="button" class="warn-btn sm-btn" onclick="toggleEmployeeActive('${emp.id}', false)">إيقاف الحساب</button>`
+        : `<button type="button" class="btn-outline sm-btn" onclick="toggleEmployeeActive('${emp.id}', true)">إعادة تفعيل</button>`;
+
+      const teamSelectHtml = (currentUser && currentUser.role === "super_admin")
+        ? `<select class="sm-btn" style="padding:6px 10px; font-size:12px; width:auto; min-width:140px;" aria-label="تحديد جروب الموظف" onchange="updateEmployeeTeam('${emp.id}', this.value)">
+            <option value="" ${!emp.team_id ? "selected" : ""}>بدون جروب</option>
+            ${adminTeamsList.map(t => `<option value="${escapeHtml(t.id)}" ${emp.team_id === t.id ? "selected" : ""}>${escapeHtml(t.name)}</option>`).join("")}
+          </select>`
+        : "";
+
+      return `
+        <div class="emp-mgmt-row">
+          <div>
+            <div class="live-emp-name">
+              ${escapeHtml(emp.name)}
+              ${tName && currentUser && currentUser.role === "super_admin" ? `<span class="status-pill pill-team" style="margin-right:6px;">${escapeHtml(tName)}</span>` : ""}
+            </div>
+            <div class="live-emp-sub">اسم المستخدم: ${escapeHtml(emp.username || "---")}</div>
+          </div>
+          <div class="emp-mgmt-actions">
+            ${pillHtml}
+            ${teamSelectHtml}
+            <button type="button" class="btn-outline sm-btn" onclick="editEmployeePassword('${emp.id}')">تغيير كلمة المرور</button>
+            ${toggleBtnHtml}
+            <button type="button" class="btn-danger-outline sm-btn" onclick="deleteEmployeePermanently('${emp.id}')">حذف نهائي</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function getMonthKey(dateStr) {
+    return (dateStr || "").slice(0, 7);
+  }
+
+  function formatMonthLabel(monthKey) {
+    if (!monthKey || !monthKey.includes("-")) return monthKey || "غير محدد";
+    const [year, month] = monthKey.split("-");
+    const monthName = ARABIC_MONTHS[month] || month;
+    return `${monthName} ${year}`;
+  }
+
+  function estimateKb(rows) {
+    const bytes = new Blob([JSON.stringify(rows)]).size;
+    return bytes < 1024 ? `${bytes} بايت` : `${(bytes / 1024).toFixed(1)} KB`;
+  }
+
+  function calcWorkDuration(checkIn, checkOut, isAbsentFlag) {
+    if (isAbsentFlag || !checkIn || !checkOut) return "";
+    const [inH, inM] = checkIn.slice(0, 5).split(":").map(Number);
+    const [outH, outM] = checkOut.slice(0, 5).split(":").map(Number);
+    if ([inH, inM, outH, outM].some(Number.isNaN)) return "";
+    let diff = (outH * 60 + outM) - (inH * 60 + inM);
+    if (diff < 0) diff += 24 * 60;
+    const hrs = Math.floor(diff / 60);
+    const mins = diff % 60;
+    return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}`;
+  }
+
+  function mapLogsToExcelRows(logs) {
+    return logs.map(rec => {
+      const userObj = adminAllUsersList.find(u => u.id === rec.employee_id);
+      const empName = (userObj && userObj.name) || rec.name || rec.employee_id || "";
+      const teamName = adminTeamsMap[(userObj && userObj.team_id) || rec.team_id] || "";
+      const checkIn = rec.check_in ? rec.check_in.slice(0, 5) : "";
+      const checkOut = rec.check_out ? rec.check_out.slice(0, 5) : "";
+      const statusText = rec.is_absent
+        ? "غائب"
+        : (checkIn && checkOut ? "مكتمل" : (checkIn ? "حاضر (بدون انصراف)" : "لم يرفع تقرير"));
+
+      return {
+        "التاريخ": rec.work_date || "",
+        "الشهر": formatMonthLabel(getMonthKey(rec.work_date)),
+        "الجروب": teamName,
+        "اسم الموظف": empName,
+        "الحالة": statusText,
+        "بداية الحضور": checkIn,
+        "موعد الانصراف": checkOut,
+        "مدة الدوام": calcWorkDuration(checkIn, checkOut, rec.is_absent),
+        "ملخص التقرير اليومي": rec.daily_summary || "",
+        "سبب الغياب": rec.is_absent ? (rec.absence_reason || "") : "",
+        "استئذان؟": rec.has_permission ? "نعم" : "لا",
+        "الاستئذان من": rec.has_permission && rec.perm_from ? rec.perm_from.slice(0, 5) : "",
+        "الاستئذان إلى": rec.has_permission && rec.perm_to ? rec.perm_to.slice(0, 5) : "",
+        "سبب الاستئذان": rec.has_permission ? (rec.perm_reason || "") : "",
+        "عمل إضافي؟": rec.has_overtime ? "نعم" : "لا",
+        "الإضافي من": rec.has_overtime && rec.ot_from ? rec.ot_from.slice(0, 5) : "",
+        "الإضافي إلى": rec.has_overtime && rec.ot_to ? rec.ot_to.slice(0, 5) : "",
+        "سبب الإضافي": rec.has_overtime ? (rec.ot_reason || "") : "",
+        "المهمة الإضافية": rec.has_overtime ? (rec.task_done || "") : ""
+      };
+    });
+  }
+
+  function exportRowsToExcel(logs, fileName, sheetName) {
+    if (typeof XLSX === "undefined") {
+      showStatus("تعذر تحميل مكتبة تصدير Excel؛ تأكد من الاتصال بالإنترنت وأعد المحاولة.", false);
+      return;
+    }
+    if (!Array.isArray(logs) || logs.length === 0) {
+      showStatus("لا توجد سجلات لتصديرها.", false);
+      return;
+    }
+
+    const rows = mapLogsToExcelRows(logs);
+    const ws = XLSX.utils.json_to_sheet(rows);
+    ws["!cols"] = [
+      { wch: 13 }, { wch: 16 }, { wch: 18 }, { wch: 22 }, { wch: 18 },
+      { wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 38 }, { wch: 26 },
+      { wch: 11 }, { wch: 13 }, { wch: 13 }, { wch: 24 }, { wch: 13 },
+      { wch: 13 }, { wch: 13 }, { wch: 24 }, { wch: 32 }
+    ];
+
+    const wb = XLSX.utils.book_new();
+    wb.Workbook = { Views: [{ RTL: true }] };
+    const safeSheetName = (sheetName || "التقرير").slice(0, 31).replace(/[\/?*[\]:]/g, "-");
+    XLSX.utils.book_append_sheet(wb, ws, safeSheetName);
+    XLSX.writeFile(wb, fileName);
+  }
+
+  function getActiveScopeTag() {
+    if (currentUser && currentUser.role === "team_lead") {
+      const tName = adminTeamsMap[currentUser.team_id] || "الجروب";
+      return {
+        label: `جروب: ${tName}`,
+        fileSlug: tName.replace(/[\s\/\:*?"<>|]+/g, "_")
+      };
+    }
+    if (currentUser && currentUser.role === "super_admin" && selectedSuperAdminTeamId && selectedSuperAdminTeamId !== "all") {
+      const tName = adminTeamsMap[selectedSuperAdminTeamId] || "الجروب";
+      return {
+        label: `جروب: ${tName}`,
+        fileSlug: tName.replace(/[\s\/\:*?"<>|]+/g, "_")
+      };
+    }
+    return {
+      label: "جميع الجروبات",
+      fileSlug: "كل_الجروبات"
+    };
+  }
+
+  function getScopedLogsForExport(monthKey = null) {
+    const allowedEmpIds = new Set(adminAllEmployeesList.map(e => e.id));
+    const empTeamById = {};
+    adminAllUsersList.forEach(u => { empTeamById[u.id] = u.team_id || null; });
+
+    let scoped = adminAllLogsRaw.filter(rec => {
+      if (!allowedEmpIds.has(rec.employee_id)) return false;
+      if (currentUser && currentUser.role === "team_lead") {
+        const empTeam = empTeamById[rec.employee_id] || rec.team_id || null;
+        return empTeam === currentUser.team_id;
+      }
+      if (currentUser && currentUser.role === "super_admin" && selectedSuperAdminTeamId && selectedSuperAdminTeamId !== "all") {
+        const empTeam = empTeamById[rec.employee_id] || rec.team_id || null;
+        return empTeam === selectedSuperAdminTeamId;
+      }
+      return true;
+    });
+
+    if (monthKey) {
+      scoped = scoped.filter(r => getMonthKey(r.work_date) === monthKey);
+    }
+    return scoped;
+  }
+
+  function downloadMonthExcel(monthKey) {
+    const monthLogs = getScopedLogsForExport(monthKey);
+    const label = formatMonthLabel(monthKey);
+    const scope = getActiveScopeTag();
+    exportRowsToExcel(monthLogs, `حضور_${scope.fileSlug}_${monthKey}.xlsx`, `${label} - ${scope.label}`);
+    showStatus(`تم تحميل ملف Excel لشهر ${label} (${scope.label}) — ${monthLogs.length} سجل.`, true);
+  }
+
+  function downloadAllMonthsExcel() {
+    const allScoped = getScopedLogsForExport(null);
+    const scope = getActiveScopeTag();
+    exportRowsToExcel(allScoped, `حضور_وغياب_${scope.fileSlug}_${getLocalTodayStr()}.xlsx`, `كل الشهور - ${scope.label}`);
+    showStatus(`تم تحميل ملف Excel (${scope.label}) — ${allScoped.length} سجل في شيت واحد.`, true);
+  }
+
+  async function deleteMonthLogs(monthKey) {
+    const monthLogs = adminLogsCache.filter(r => getMonthKey(r.work_date) === monthKey);
+    const label = formatMonthLabel(monthKey);
+
+    if (!monthLogs.length) {
+      showStatus(`لا توجد سجلات لحذفها في شهر ${label}.`, false);
+      return;
+    }
+
+    const firstConfirm = confirm(
+      `تحذير: سيتم حذف سجلات شهر (${label}) الظاهرة في النطاق الحالي وعددها (${monthLogs.length}) سجل نهائياً.\nهل قمت بتحميل نسخة احتياطية Excel أولاً؟`
+    );
+    if (!firstConfirm) return;
+
+    const typed = prompt(`لتأكيد الحذف النهائي لشهر (${label})، اكتب: ${monthKey}`);
+    if ((typed || "").trim() !== monthKey) {
+      showStatus("تم إلغاء الحذف لعدم مطابقة رمز الشهر.", false);
+      return;
+    }
+
+    const [y, m] = monthKey.split("-");
+    const lastDay = new Date(Number(y), Number(m), 0).getDate();
+    const startDate = `${monthKey}-01`;
+    const endDate = `${monthKey}-${String(lastDay).padStart(2, "0")}`;
+
+    try {
+      const scopedEmpIds = adminAllEmployeesList.map(e => e.id);
+      if (currentUser.role === "super_admin" && selectedSuperAdminTeamId === "all") {
+        await sbFetch(
+          `attendance_logs?work_date=gte.${encodeURIComponent(startDate)}&work_date=lte.${encodeURIComponent(endDate)}`,
+          { method: "DELETE" }
+        );
+      } else if (scopedEmpIds.length > 0) {
+        const inList = scopedEmpIds.map(id => encodeURIComponent(id)).join(",");
+        await sbFetch(
+          `attendance_logs?work_date=gte.${encodeURIComponent(startDate)}&work_date=lte.${encodeURIComponent(endDate)}&employee_id=in.(${inList})`,
+          { method: "DELETE" }
+        );
+      }
+      showStatus(`تم حذف سجلات شهر (${label}) بنجاح.`, true);
+      await loadAdminData();
+    } catch (err) {
+      showStatus("تعذر حذف سجلات الشهر: " + err.message, false);
+    }
+  }
+
+  function renderAdminMonths() {
+    const grid = document.getElementById("monthsGrid");
+    const summaryEl = document.getElementById("adminTotalSummary");
+    const downloadAllBtn = document.getElementById("downloadAllBtn");
+
+    const scopeTag = getActiveScopeTag();
+    summaryEl.textContent = `نطاق التقرير: ${scopeTag.label} • إجمالي السجلات: ${adminLogsCache.length} سجل (${estimateKb(adminLogsCache)})`;
+    downloadAllBtn.disabled = adminLogsCache.length === 0;
+
+    if (!adminLogsCache.length) {
+      grid.innerHTML = '<div class="section-box" style="grid-column: 1 / -1; text-align:center;">لا توجد سجلات حضور أو غياب في هذا النطاق حالياً.</div>';
+      return;
+    }
+
+    const grouped = {};
+    adminLogsCache.forEach(rec => {
+      const mKey = getMonthKey(rec.work_date) || "غير محدد";
+      if (!grouped[mKey]) grouped[mKey] = [];
+      grouped[mKey].push(rec);
+    });
+
+    const sortedMonths = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+
+    grid.innerHTML = sortedMonths.map(mKey => {
+      const list = grouped[mKey];
+      const label = formatMonthLabel(mKey);
+      return `
+        <div class="month-card">
+          <div class="month-card-title">${label}</div>
+          <div class="month-card-meta">عدد السجلات: ${list.length} سجل • الحجم التقريبي: ${estimateKb(list)}</div>
+          <div class="month-card-actions">
+            <button type="button" class="btn-primary sm-btn" onclick="downloadMonthExcel('${mKey}')">تحميل شيت الشهر</button>
+            <button type="button" class="btn-danger-outline sm-btn" onclick="deleteMonthLogs('${mKey}')">حذف الشهر</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function applyAdminScopeAndRender() {
+    const pureEmployees = adminAllUsersList.filter(u => (u.role === "employee" || !u.role) && !isSuperAdminName(u.name));
+
+    if (currentUser.role === "super_admin") {
+      if (selectedSuperAdminTeamId === "all") {
+        adminAllEmployeesList = pureEmployees;
+      } else {
+        adminAllEmployeesList = pureEmployees.filter(e => e.team_id === selectedSuperAdminTeamId);
+      }
+    } else {
+      adminAllEmployeesList = pureEmployees.filter(e => e.team_id === currentUser.team_id);
+    }
+
+    adminActiveEmployeesList = adminAllEmployeesList.filter(e => e.is_active !== false);
+    adminEmployeesMap = {};
+    adminAllUsersList.forEach(e => { adminEmployeesMap[e.id] = e.name; });
+
+    const allowedIds = new Set(adminAllEmployeesList.map(e => e.id));
+    if (currentUser.role === "super_admin" && selectedSuperAdminTeamId === "all") {
+      adminLogsCache = adminAllLogsRaw;
+      adminScopedClientsList = window.__allClientsRaw || [];
+      adminScopedTasksList = window.__allTasksRaw || [];
+    } else {
+      adminLogsCache = adminAllLogsRaw.filter(log => allowedIds.has(log.employee_id));
+      adminScopedClientsList = (window.__allClientsRaw || []).filter(c => allowedIds.has(c.employee_id));
+      adminScopedTasksList = (window.__allTasksRaw || []).filter(t => allowedIds.has(t.employee_id));
+    }
+
+    buildTodayStatusList();
+    renderAdminClientsAndTasksOverview();
+    renderAdminMonths();
+    renderEmployeesManagement();
+    if (currentUser.role === "super_admin") {
+      renderSuperAdminGroupsAndLeads();
+    }
+  }
+
+  async function loadAdminData() {
+    try {
+      const today = getLocalTodayStr();
+      await autoPopulateEmptyYesterdayLogs();
+
+      let teamsErrMsg = "";
+      const [teams, emps, logs, allClients, allTasks] = await Promise.all([
+        sbFetch("teams?select=id,name&order=name.asc").catch((e) => {
+          teamsErrMsg = e.message;
+          return [];
+        }),
+        sbFetch("employees?select=*&order=name.asc"),
+        sbFetch("attendance_logs?select=*&order=work_date.desc,updated_at.desc"),
+        sbFetch("employee_clients?select=*&order=created_at.asc").catch(() => []),
+        sbFetch("client_tasks?select=*&order=is_done.asc,due_date.asc.nullslast,created_at.desc").catch(() => [])
+      ]);
+
+      adminTeamsList = Array.isArray(teams) ? teams : [];
+      adminTeamsMap = {};
+      adminTeamsList.forEach(t => { adminTeamsMap[t.id] = t.name; });
+
+      adminAllUsersList = Array.isArray(emps) ? emps : [];
+      adminAllLogsRaw = Array.isArray(logs) ? logs : [];
+      window.__allClientsRaw = Array.isArray(allClients) ? allClients : [];
+      window.__allTasksRaw = Array.isArray(allTasks) ? allTasks : [];
+
+      await syncActiveLeavePeriodsForAllEmployees(today);
+      const refreshedLogs = await sbFetch("attendance_logs?select=*&order=work_date.desc,updated_at.desc");
+      adminAllLogsRaw = Array.isArray(refreshedLogs) ? refreshedLogs : adminAllLogsRaw;
+
+      populateTeamDropdowns();
+      applyAdminScopeAndRender();
+      syncLockedTodayDate();
+      if (teamsErrMsg) {
+        showStatus("تنبيه بخصوص جدول الجروبات (teams): " + teamsErrMsg, false);
+      }
+    } catch (err) {
+      showStatus("خطأ أثناء تحميل بيانات لوحة الإدارة: " + err.message, false);
+    }
+  }
+
+  function updateNetworkBadge() {
+    const badge = document.getElementById("netBadge");
+    if (navigator.onLine) {
+      badge.textContent = "متصل بالسحابة";
+      badge.style.background = "#eff6ff";
+      badge.style.color = "#2563eb";
+    } else {
+      badge.textContent = "غير متصل بالإنترنت";
+      badge.style.background = "#fee2e2";
+      badge.style.color = "#991b1b";
+    }
+  }
+
+  window.addEventListener("online", updateNetworkBadge);
+  window.addEventListener("offline", updateNetworkBadge);
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+
+  buildTimeSlots();
+  syncLockedTodayDate();
+  updateStageBadge(null);
+  updateNetworkBadge();
+  updateNotifyButtonLabel();
+  restoreSavedSession();
+  setInterval(() => {
+    syncLockedTodayDate();
+    evaluateEveningReminder(false);
+    if (currentUser && (currentUser.role === "super_admin" || currentUser.role === "team_lead")) {
+      buildTodayStatusList();
+    }
+  }, 60 * 1000);
+</script>
+</body>
+</html>
