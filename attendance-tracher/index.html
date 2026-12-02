@@ -268,6 +268,87 @@
     margin-top: 8px;
   }
 
+  /* أنماط قسم العملاء ومهام المتابعة والتذكيرات */
+  .client-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-top: 12px;
+  }
+  .client-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .client-name-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--primary);
+  }
+  .task-item-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 9px 12px;
+    margin-top: 8px;
+  }
+  .task-item-row.due-alert {
+    background: #fffbeb;
+    border-color: #f59e0b;
+  }
+  .task-item-row.done-row {
+    opacity: 0.65;
+    background: #f1f5f9;
+  }
+  .task-desc-text {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .task-desc-text.done-strike {
+    text-decoration: line-through;
+    color: var(--muted);
+  }
+  .type-pill {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    display: inline-block;
+  }
+  .type-todo { background: #dbeafe; color: #1e40af; }
+  .type-from_client { background: #fef3c7; color: #92400e; }
+  .type-note { background: #e0f2fe; color: #075985; }
+  .due-pill {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #fee2e2;
+    color: #991b1b;
+    display: inline-block;
+  }
+  .reminder-box-alert {
+    background: #fffbeb;
+    border: 1px solid #f59e0b;
+    color: #78350f;
+    border-radius: 12px;
+    padding: 11px 13px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
   .admin-summary-box {
     display: flex;
     flex-wrap: wrap;
@@ -426,7 +507,7 @@
   }
   .modal-card {
     width: 100%;
-    max-width: 560px;
+    max-width: 600px;
     max-height: 88vh;
     overflow-y: auto;
     background: #fff;
@@ -564,6 +645,72 @@
         </div>
       </div>
       <div id="myLeavePeriodsList"></div>
+    </div>
+
+    <!-- قسم العملاء ومهام المتابعة والتذكيرات للموظف -->
+    <div class="section-box indigo-box" id="employeeClientsSection">
+      <div class="toggle-row" style="margin-bottom: 6px;">
+        <span style="font-size: 15px; color: #3730a3;">العملاء ومهام المتابعة والتذكيرات</span>
+        <button type="button" class="btn-outline sm-btn" onclick="loadMyClientsAndTasks()">تحديث القائمة</button>
+      </div>
+      <span class="hint">أضف العملاء الذين تعمل معهم، وسجّل ما هو مطلوب عمله أو مطلوب من العميل أو ملاحظة كتذكير لعدم النسيان.</span>
+
+      <div id="empDueRemindersBox" class="reminder-box-alert hidden"></div>
+
+      <!-- إضافة عميل جديد -->
+      <div class="grid-2" style="align-items: end; margin-bottom: 12px;">
+        <div class="field" style="margin-bottom: 0;">
+          <label for="newClientName">إضافة اسم عميل جديد</label>
+          <input
+            type="text"
+            id="newClientName"
+            placeholder="مثال: شركة النور للمقاولات، عيادة الشفاء..."
+            onkeydown="if(event.key==='Enter') { event.preventDefault(); addEmployeeClient(); }"
+          />
+        </div>
+        <div>
+          <button type="button" class="btn-indigo sm-btn" id="addClientBtn" onclick="addEmployeeClient()">+ إضافة عميل</button>
+        </div>
+      </div>
+
+      <!-- إضافة بند متابعة / تذكير لعميل -->
+      <div style="background: #fff; border: 1px solid #c7d2fe; border-radius: 12px; padding: 12px; margin-bottom: 12px;">
+        <label style="color: #3730a3; margin-bottom: 8px;">إضافة مهمة / مطلوب من العميل / ملاحظة تذكير</label>
+        <div class="grid-3">
+          <div class="field" style="margin-bottom: 8px;">
+            <label for="taskClientSelect">العميل</label>
+            <select id="taskClientSelect">
+              <option value="">أضف عميلاً أولاً...</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom: 8px;">
+            <label for="taskItemType">نوع البند</label>
+            <select id="taskItemType">
+              <option value="todo">مطلوب عمله (مهمة عليّ)</option>
+              <option value="from_client">مطلوب من العميل (نواقص/مستندات)</option>
+              <option value="note">ملاحظة / تذكير</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom: 8px;">
+            <label for="taskDueDate">تاريخ تذكير / استحقاق (اختياري)</label>
+            <input type="date" id="taskDueDate" />
+          </div>
+        </div>
+        <div class="field" style="margin-bottom: 8px;">
+          <label for="taskDescription">تفاصيل المطلوب أو الملاحظة</label>
+          <input
+            type="text"
+            id="taskDescription"
+            placeholder="مثال: استلام كشف حساب شهر نوفمبر من العميل، أو مراجعة إقرار الضريبة..."
+            onkeydown="if(event.key==='Enter') { event.preventDefault(); addClientTaskItem(); }"
+          />
+        </div>
+        <div class="actions" style="margin-top: 6px;">
+          <button type="button" class="btn-primary sm-btn" id="addTaskBtn" onclick="addClientTaskItem()">+ حفظ التذكير / المهمة</button>
+        </div>
+      </div>
+
+      <div id="myClientsTasksContainer"></div>
     </div>
 
     <div id="formBody">
@@ -741,7 +888,7 @@
       </div>
     </div>
 
-    <div class="section-heading" style="margin-top:0;">متابعة اليوم اللحظية للموظفين (اضغط على أي موظف لعرض التفاصيل)</div>
+    <div class="section-heading" style="margin-top:0;">متابعة اليوم اللحظية للموظفين (اضغط على أي موظف لعرض التفاصيل والعملاء والمهام)</div>
     <div class="kpi-grid">
       <div class="kpi-card">
         <div class="kpi-num" id="kpiTotalEmps" style="color:var(--primary);">0</div>
@@ -774,6 +921,10 @@
     </div>
 
     <div id="liveEmployeesList" class="live-list"></div>
+
+    <!-- قسم متابعة العملاء والمهام والتذكيرات للمدير والمدير العام -->
+    <div class="section-heading">متابعة عملاء الموظفين والمهام والنواقص والتذكيرات</div>
+    <div class="section-box" id="adminClientsTasksOverview"></div>
 
     <!-- قسم الإدارة العليا الحصري: إدارة الجروبات + إضافة مديري الجروبات -->
     <div id="superAdminControlPanel" class="hidden">
@@ -935,6 +1086,18 @@
     "12": "ديسمبر"
   };
 
+  const TASK_TYPE_LABELS = {
+    todo: "مطلوب عمله",
+    from_client: "مطلوب من العميل",
+    note: "ملاحظة / تذكير"
+  };
+
+  const TASK_TYPE_CLASSES = {
+    todo: "type-todo",
+    from_client: "type-from_client",
+    note: "type-note"
+  };
+
   let currentUser = null;
   let isAbsent = false;
   let existingRecord = null;
@@ -953,6 +1116,12 @@
   let currentAdminFilter = "all";
   let selectedSuperAdminTeamId = "all";
   let myLeavePeriods = [];
+
+  // بيانات العملاء والمهام والتذكيرات
+  let myClientsList = [];
+  let myClientTasksList = [];
+  let adminScopedClientsList = [];
+  let adminScopedTasksList = [];
 
   const TIME_FIELDS = ["checkIn", "checkOut", "permFrom", "permTo", "otFrom", "otTo"];
 
@@ -1079,6 +1248,332 @@
     }
     const text = await resp.text();
     return text ? JSON.parse(text) : null;
+  }
+
+  /* =========================================================
+     قسم العملاء ومهام المتابعة والتذكيرات (الموظف + المدير + المدير العام)
+     ========================================================= */
+  async function loadMyClientsAndTasks() {
+    if (!currentUser || currentUser.role !== "employee") return;
+    try {
+      const [clients, tasks] = await Promise.all([
+        sbFetch(`employee_clients?employee_id=eq.${encodeURIComponent(currentUser.id)}&order=created_at.asc`).catch(() => []),
+        sbFetch(`client_tasks?employee_id=eq.${encodeURIComponent(currentUser.id)}&order=is_done.asc,due_date.asc.nullslast,created_at.desc`).catch(() => [])
+      ]);
+      myClientsList = Array.isArray(clients) ? clients : [];
+      myClientTasksList = Array.isArray(tasks) ? tasks : [];
+      populateMyClientSelect();
+      renderMyClientsAndTasks();
+    } catch (_) {}
+  }
+
+  function populateMyClientSelect() {
+    const sel = document.getElementById("taskClientSelect");
+    if (!sel) return;
+    const prevVal = sel.value;
+    if (!myClientsList.length) {
+      sel.innerHTML = `<option value="">أضف عميلاً أولاً...</option>`;
+      return;
+    }
+    sel.innerHTML = `<option value="">اختر العميل...</option>` + myClientsList.map(c =>
+      `<option value="${escapeHtml(c.id)}">${escapeHtml(c.client_name)}</option>`
+    ).join("");
+    if (prevVal && myClientsList.some(c => c.id === prevVal)) {
+      sel.value = prevVal;
+    } else if (myClientsList.length === 1) {
+      sel.value = myClientsList[0].id;
+    }
+  }
+
+  async function addEmployeeClient() {
+    if (!currentUser || currentUser.role !== "employee") return;
+    const inputEl = document.getElementById("newClientName");
+    const clientName = inputEl.value.trim();
+    if (!clientName) {
+      showStatus("يرجى إدخال اسم العميل أولاً.", false);
+      return;
+    }
+
+    const btn = document.getElementById("addClientBtn");
+    btn.disabled = true;
+    btn.textContent = "جاري الإضافة...";
+
+    try {
+      const created = await sbFetch("employee_clients", {
+        method: "POST",
+        headers: { "Prefer": "return=representation" },
+        body: JSON.stringify({
+          employee_id: currentUser.id,
+          client_name: clientName
+        })
+      });
+      inputEl.value = "";
+      await loadMyClientsAndTasks();
+      const newObj = Array.isArray(created) ? created[0] : created;
+      if (newObj && newObj.id) {
+        const sel = document.getElementById("taskClientSelect");
+        if (sel) sel.value = newObj.id;
+      }
+      showStatus(`تمت إضافة العميل (${clientName}) إلى قائمتك.`, true);
+    } catch (err) {
+      showStatus("تعذر إضافة العميل (تأكد من إنشاء جدول employee_clients في Supabase): " + err.message, false);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "+ إضافة عميل";
+    }
+  }
+
+  async function deleteEmployeeClient(clientId) {
+    if (!currentUser || currentUser.role !== "employee") return;
+    const clientObj = myClientsList.find(c => c.id === clientId);
+    const label = clientObj ? clientObj.client_name : "هذا العميل";
+    if (!confirm(`هل تريد حذف العميل (${label}) وجميع مهام المتابعة والتذكيرات المرتبطة به؟`)) return;
+
+    try {
+      await sbFetch(`employee_clients?id=eq.${encodeURIComponent(clientId)}`, { method: "DELETE" });
+      await loadMyClientsAndTasks();
+      showStatus(`تم حذف العميل (${label}).`, true);
+    } catch (err) {
+      showStatus("تعذر حذف العميل: " + err.message, false);
+    }
+  }
+
+  async function addClientTaskItem() {
+    if (!currentUser || currentUser.role !== "employee") return;
+    const clientId = document.getElementById("taskClientSelect").value;
+    const itemType = document.getElementById("taskItemType").value || "todo";
+    const dueDateVal = document.getElementById("taskDueDate").value || null;
+    const descEl = document.getElementById("taskDescription");
+    const description = descEl.value.trim();
+
+    if (!clientId) {
+      showStatus("يرجى اختيار العميل أولاً.", false);
+      return;
+    }
+    if (!description) {
+      showStatus("يرجى كتابة المطلوب أو الملاحظة.", false);
+      return;
+    }
+
+    const btn = document.getElementById("addTaskBtn");
+    btn.disabled = true;
+    btn.textContent = "جاري الحفظ...";
+
+    try {
+      await sbFetch("client_tasks", {
+        method: "POST",
+        headers: { "Prefer": "return=representation" },
+        body: JSON.stringify({
+          client_id: clientId,
+          employee_id: currentUser.id,
+          item_type: itemType,
+          description,
+          due_date: dueDateVal,
+          is_done: false
+        })
+      });
+
+      descEl.value = "";
+      document.getElementById("taskDueDate").value = "";
+      await loadMyClientsAndTasks();
+      showStatus("تم حفظ التذكير / المهمة بنجاح.", true);
+    } catch (err) {
+      showStatus("تعذر حفظ البند (تأكد من إنشاء جدول client_tasks في Supabase): " + err.message, false);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "+ حفظ التذكير / المهمة";
+    }
+  }
+
+  async function toggleClientTaskDone(taskId, nextDone) {
+    try {
+      await sbFetch(`client_tasks?id=eq.${encodeURIComponent(taskId)}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          is_done: !!nextDone,
+          updated_at: new Date().toISOString()
+        })
+      });
+      await loadMyClientsAndTasks();
+    } catch (err) {
+      showStatus("تعذر تحديث حالة البند: " + err.message, false);
+    }
+  }
+
+  async function deleteClientTask(taskId) {
+    if (!confirm("هل تريد حذف هذا البند؟")) return;
+    try {
+      await sbFetch(`client_tasks?id=eq.${encodeURIComponent(taskId)}`, { method: "DELETE" });
+      await loadMyClientsAndTasks();
+      showStatus("تم حذف البند بنجاح.", true);
+    } catch (err) {
+      showStatus("تعذر حذف البند: " + err.message, false);
+    }
+  }
+
+  function renderMyClientsAndTasks() {
+    const container = document.getElementById("myClientsTasksContainer");
+    const alertBox = document.getElementById("empDueRemindersBox");
+    if (!container) return;
+
+    const today = getLocalTodayStr();
+    const clientNameMap = {};
+    myClientsList.forEach(c => { clientNameMap[c.id] = c.client_name; });
+
+    // تنبيه التذكيرات المستحقة اليوم أو المتأخرة غير المنجزة
+    const urgentTasks = myClientTasksList.filter(t => !t.is_done && t.due_date && t.due_date <= today);
+    if (alertBox) {
+      if (urgentTasks.length > 0) {
+        alertBox.classList.remove("hidden");
+        const lines = urgentTasks.map(t => {
+          const cName = clientNameMap[t.client_id] || "عميل";
+          const typeLbl = TASK_TYPE_LABELS[t.item_type] || "تذكير";
+          const tag = t.due_date < today ? `متأخر منذ ${t.due_date}` : "مستحق اليوم";
+          return `• <strong>${escapeHtml(cName)}</strong> [${escapeHtml(typeLbl)} — ${tag}]: ${escapeHtml(t.description)}`;
+        }).join("<br>");
+        alertBox.innerHTML = `<div style="font-weight:800; margin-bottom:4px;">تنبيه تذكير (${urgentTasks.length} بند مستحق أو متأخر لعدم النسيان):</div>${lines}`;
+      } else {
+        alertBox.classList.add("hidden");
+        alertBox.innerHTML = "";
+      }
+    }
+
+    if (!myClientsList.length) {
+      container.innerHTML = '<div class="hint" style="text-align:center;">لم تقم بإضافة أي عملاء بعد. أضف أول عميل من الأعلى لتسجيل مهامك وملاحظاتك.</div>';
+      return;
+    }
+
+    container.innerHTML = myClientsList.map(client => {
+      const tasksForClient = myClientTasksList.filter(t => t.client_id === client.id);
+      const openCount = tasksForClient.filter(t => !t.is_done).length;
+
+      const tasksHtml = tasksForClient.length
+        ? tasksForClient.map(t => {
+            const isOverdueOrToday = !t.is_done && t.due_date && t.due_date <= today;
+            const rowCls = t.is_done ? "task-item-row done-row" : (isOverdueOrToday ? "task-item-row due-alert" : "task-item-row");
+            const typeLbl = TASK_TYPE_LABELS[t.item_type] || "ملاحظة";
+            const typeCls = TASK_TYPE_CLASSES[t.item_type] || "type-note";
+            const dueHtml = t.due_date
+              ? `<span class="${isOverdueOrToday ? "due-pill" : "status-pill pill-inactive"}">تذكير: ${escapeHtml(t.due_date)}</span>`
+              : "";
+
+            return `
+              <div class="${rowCls}">
+                <div style="flex:1; min-width:200px;">
+                  <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:4px;">
+                    <span class="type-pill ${typeCls}">${escapeHtml(typeLbl)}</span>
+                    ${dueHtml}
+                  </div>
+                  <div class="task-desc-text ${t.is_done ? "done-strike" : ""}">${escapeHtml(t.description)}</div>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button type="button" class="${t.is_done ? "btn-outline" : "btn-teal"} sm-btn" onclick="toggleClientTaskDone('${t.id}', ${!t.is_done})">
+                    ${t.is_done ? "إعادة فتح" : "تم الإنجاز"}
+                  </button>
+                  <button type="button" class="btn-danger-outline sm-btn" onclick="deleteClientTask('${t.id}')">حذف</button>
+                </div>
+              </div>
+            `;
+          }).join("")
+        : '<div class="hint" style="margin:8px 0 0;">لا توجد مهام أو ملاحظات مسجلة لهذا العميل حالياً.</div>';
+
+      return `
+        <div class="client-card">
+          <div class="client-card-head">
+            <div>
+              <span class="client-name-title">${escapeHtml(client.client_name)}</span>
+              <span class="status-pill ${openCount > 0 ? "pill-pending-pm" : "pill-done"}" style="margin-right:8px;">
+                ${openCount > 0 ? `${openCount} متابعة معلّقة` : "لا توجد بنود معلّقة"}
+              </span>
+            </div>
+            <button type="button" class="btn-danger-outline sm-btn" onclick="deleteEmployeeClient('${client.id}')">حذف العميل</button>
+          </div>
+          ${tasksHtml}
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderAdminClientsAndTasksOverview() {
+    const container = document.getElementById("adminClientsTasksOverview");
+    if (!container) return;
+
+    const today = getLocalTodayStr();
+    const empMap = {};
+    adminAllUsersList.forEach(u => { empMap[u.id] = u; });
+
+    const clientMap = {};
+    adminScopedClientsList.forEach(c => { clientMap[c.id] = c.client_name; });
+
+    const openTasks = adminScopedTasksList.filter(t => !t.is_done);
+    const dueOrOverdueOpen = openTasks.filter(t => t.due_date && t.due_date <= today);
+
+    if (!adminScopedClientsList.length && !adminScopedTasksList.length) {
+      container.innerHTML = '<div class="hint" style="margin:0; text-align:center;">لا توجد بيانات عملاء أو مهام متابعة مسجلة للموظفين ضمن النطاق الحالي.</div>';
+      return;
+    }
+
+    const headerSummary = `
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+        <div style="font-weight:800; font-size:14px;">
+          العملاء المسجلون: ${adminScopedClientsList.length} • البنود غير المنجزة: ${openTasks.length}
+          ${dueOrOverdueOpen.length > 0 ? `<span class="due-pill" style="margin-right:6px;">${dueOrOverdueOpen.length} مستحقة اليوم/متأخرة</span>` : ""}
+        </div>
+      </div>
+    `;
+
+    // تجميع حسب الموظف
+    const empIdsWithData = Array.from(new Set([
+      ...adminScopedClientsList.map(c => c.employee_id),
+      ...adminScopedTasksList.map(t => t.employee_id)
+    ]));
+
+    const cardsHtml = empIdsWithData.map(empId => {
+      const empObj = empMap[empId];
+      const empName = empObj ? empObj.name : "موظف";
+      const teamName = empObj && adminTeamsMap[empObj.team_id] ? adminTeamsMap[empObj.team_id] : "";
+      const empClients = adminScopedClientsList.filter(c => c.employee_id === empId);
+      const empTasks = adminScopedTasksList.filter(t => t.employee_id === empId);
+      const empOpenCount = empTasks.filter(t => !t.is_done).length;
+
+      const itemsListHtml = empTasks.length
+        ? empTasks.slice(0, 8).map(t => {
+            const cName = clientMap[t.client_id] || "عميل";
+            const typeLbl = TASK_TYPE_LABELS[t.item_type] || "ملاحظة";
+            const typeCls = TASK_TYPE_CLASSES[t.item_type] || "type-note";
+            const isUrgent = !t.is_done && t.due_date && t.due_date <= today;
+            return `
+              <div class="${isUrgent ? "task-item-row due-alert" : (t.is_done ? "task-item-row done-row" : "task-item-row")}" style="padding:7px 10px; margin-top:6px;">
+                <div style="font-size:13px;">
+                  <strong>${escapeHtml(cName)}</strong> —
+                  <span class="type-pill ${typeCls}">${escapeHtml(typeLbl)}</span>
+                  <span class="${t.is_done ? "done-strike" : ""}" style="margin-right:4px;">${escapeHtml(t.description)}</span>
+                  ${t.due_date ? `<span class="hint" style="display:inline; margin-right:6px;">(${escapeHtml(t.due_date)})</span>` : ""}
+                </div>
+                <span class="status-pill ${t.is_done ? "pill-done" : "pill-pending-pm"}" style="font-size:11px; padding:3px 8px;">
+                  ${t.is_done ? "منجز" : "معلّق"}
+                </span>
+              </div>
+            `;
+          }).join("")
+        : '<div class="hint" style="margin:6px 0 0;">لا توجد مهام مسجلة بعد.</div>';
+
+      return `
+        <div class="client-card" style="margin-top:0; margin-bottom:10px;">
+          <div class="client-card-head" style="cursor:pointer;" onclick="openEmpDetailModal('${empId}')">
+            <div>
+              <span class="live-emp-name">${escapeHtml(empName)}</span>
+              ${teamName && currentUser && currentUser.role === "super_admin" ? `<span class="status-pill pill-team" style="margin-right:6px;">${escapeHtml(teamName)}</span>` : ""}
+              <span class="hint" style="display:inline; margin-right:8px;">(${empClients.length} عملاء • ${empOpenCount} بنود معلّقة)</span>
+            </div>
+            <span class="live-emp-link-hint">عرض التفاصيل الكاملة ←</span>
+          </div>
+          ${itemsListHtml}
+        </div>
+      `;
+    }).join("");
+
+    container.innerHTML = headerSummary + cardsHtml;
   }
 
   async function autoPopulateEmptyYesterdayLogs() {
@@ -1555,7 +2050,10 @@
         document.getElementById("welcomeText").textContent = `أهلاً بك، ${currentUser.name}`;
         const today = syncLockedTodayDate();
 
-        await loadMyLeavePeriodsAndSyncToday();
+        await Promise.all([
+          loadMyLeavePeriodsAndSyncToday(),
+          loadMyClientsAndTasks()
+        ]);
 
         const logs = await sbFetch(
           `attendance_logs?employee_id=eq.${encodeURIComponent(currentUser.id)}&work_date=eq.${encodeURIComponent(today)}&select=*`
@@ -1645,9 +2143,15 @@
     adminLogsCache = [];
     adminAllLogsRaw = [];
     myLeavePeriods = [];
+    myClientsList = [];
+    myClientTasksList = [];
+    adminScopedClientsList = [];
+    adminScopedTasksList = [];
     selectedSuperAdminTeamId = "all";
     clearFormFields();
     document.getElementById("myLeavePeriodsList").innerHTML = "";
+    document.getElementById("myClientsTasksContainer").innerHTML = "";
+    document.getElementById("empDueRemindersBox").classList.add("hidden");
     document.getElementById("hasMultiLeave").checked = false;
     toggleBox("hasMultiLeave", "multiLeaveBox");
     document.getElementById("loginPassword").value = "";
@@ -2321,10 +2825,12 @@
 
     adminTodayStatusRows = adminActiveEmployeesList.map(emp => {
       const info = classifyEmployeeToday(emp, todayLogsByEmp[emp.id], nowHour);
+      const empOpenTasks = adminScopedTasksList.filter(t => t.employee_id === emp.id && !t.is_done).length;
       return {
         id: emp.id,
         name: emp.name,
         teamName: adminTeamsMap[emp.team_id] || "",
+        openTasksCount: empOpenTasks,
         ...info
       };
     });
@@ -2368,6 +2874,7 @@
           <div class="live-emp-name">
             ${escapeHtml(item.name)}
             ${item.teamName && currentUser && currentUser.role === "super_admin" ? `<span class="status-pill pill-team" style="margin-right:6px;">${escapeHtml(item.teamName)}</span>` : ""}
+            ${item.openTasksCount > 0 ? `<span class="status-pill pill-pending-pm" style="margin-right:6px;">${item.openTasksCount} متابعة معلّقة</span>` : ""}
             <span class="live-emp-link-hint">← عرض التفاصيل</span>
           </div>
           <div class="live-emp-sub">الحضور: ${item.checkInStr} • الانصراف: ${item.checkOutStr} • التقرير: ${escapeHtml(item.reportStatus)}</div>
@@ -2379,30 +2886,33 @@
 
   function openEmpDetailModal(empId) {
     const row = adminTodayStatusRows.find(r => r.id === empId);
-    if (!row) return;
+    const empObj = adminAllUsersList.find(u => u.id === empId);
+    if (!row && !empObj) return;
+
+    const empName = row ? row.name : empObj.name;
+    const teamName = row ? row.teamName : (adminTeamsMap[empObj.team_id] || "");
+    const badgeText = row ? row.badgeText : "متابعة";
 
     const modal = document.getElementById("empDetailModal");
     const titleEl = document.getElementById("detailModalTitle");
     const subEl = document.getElementById("detailModalSub");
     const bodyEl = document.getElementById("detailModalBody");
 
-    titleEl.textContent = row.name;
-    subEl.textContent = `التاريخ: ${getLocalTodayStr()}${row.teamName ? ` • الجروب: ${row.teamName}` : ""} • الحالة الحالية: ${row.badgeText}`;
+    titleEl.textContent = empName;
+    subEl.textContent = `التاريخ: ${getLocalTodayStr()}${teamName ? ` • الجروب: ${teamName}` : ""} • الحالة الحالية: ${badgeText}`;
 
-    const rec = row.record;
+    const rec = row ? row.record : null;
+    let attendanceSectionHtml = "";
+
     if (!rec) {
-      bodyEl.innerHTML = `
+      attendanceSectionHtml = `
         <div class="detail-block">
-          <div class="detail-label">حالة السجل</div>
+          <div class="detail-label">حالة سجل الحضور اليومي</div>
           <div class="detail-val">لم يقم الموظف بتسجيل حضور أو غياب لهذا اليوم حتى الآن.</div>
         </div>
       `;
-      modal.classList.remove("hidden");
-      return;
-    }
-
-    if (rec.is_absent) {
-      bodyEl.innerHTML = `
+    } else if (rec.is_absent) {
+      attendanceSectionHtml = `
         <div class="detail-block">
           <div class="detail-label">الحالة</div>
           <div class="detail-val">غائب</div>
@@ -2412,57 +2922,83 @@
           <div class="detail-val">${escapeHtml(rec.absence_reason || "لم يُذكر سبب الغياب")}</div>
         </div>
       `;
-      modal.classList.remove("hidden");
-      return;
-    }
+    } else {
+      const checkIn = rec.check_in ? rec.check_in.slice(0, 5) : "--:--";
+      const checkOut = rec.check_out ? rec.check_out.slice(0, 5) : "--:--";
+      const duration = calcWorkDuration(checkIn, checkOut, false) || "--:--";
 
-    const checkIn = rec.check_in ? rec.check_in.slice(0, 5) : "--:--";
-    const checkOut = rec.check_out ? rec.check_out.slice(0, 5) : "--:--";
-    const duration = calcWorkDuration(checkIn, checkOut, false) || "--:--";
+      let permHtml = `<div class="detail-val">لا يوجد استئذان</div>`;
+      if (rec.has_permission) {
+        const pFrom = rec.perm_from ? rec.perm_from.slice(0, 5) : "--:--";
+        const pTo = rec.perm_to ? rec.perm_to.slice(0, 5) : "--:--";
+        permHtml = `<div class="detail-val">من ${pFrom} إلى ${pTo}${rec.perm_reason ? ` — السبب: ${escapeHtml(rec.perm_reason)}` : ""}</div>`;
+      }
 
-    let permHtml = `<div class="detail-val">لا يوجد استئذان</div>`;
-    if (rec.has_permission) {
-      const pFrom = rec.perm_from ? rec.perm_from.slice(0, 5) : "--:--";
-      const pTo = rec.perm_to ? rec.perm_to.slice(0, 5) : "--:--";
-      permHtml = `
-        <div class="detail-val">من ${pFrom} إلى ${pTo}${rec.perm_reason ? ` — السبب: ${escapeHtml(rec.perm_reason)}` : ""}</div>
+      let otHtml = `<div class="detail-val">لا يوجد عمل إضافي</div>`;
+      if (rec.has_overtime) {
+        const oFrom = rec.ot_from ? rec.ot_from.slice(0, 5) : "--:--";
+        const oTo = rec.ot_to ? rec.ot_to.slice(0, 5) : "--:--";
+        otHtml = `<div class="detail-val">من ${oFrom} إلى ${oTo}${rec.ot_reason ? ` — السبب: ${escapeHtml(rec.ot_reason)}` : ""}${rec.task_done ? `\nالمهمة الإضافية: ${escapeHtml(rec.task_done)}` : ""}</div>`;
+      }
+
+      attendanceSectionHtml = `
+        <div class="grid-2" style="gap:10px; margin-bottom:12px;">
+          <div class="detail-block" style="margin-bottom:0;">
+            <div class="detail-label">بداية الحضور</div>
+            <div class="detail-val">${checkIn}</div>
+          </div>
+          <div class="detail-block" style="margin-bottom:0;">
+            <div class="detail-label">موعد الانصراف (مدة الدوام: ${duration})</div>
+            <div class="detail-val">${checkOut}</div>
+          </div>
+        </div>
+        <div class="detail-block">
+          <div class="detail-label">ملخص التقرير اليومي</div>
+          <div class="detail-val">${escapeHtml(rec.daily_summary && rec.daily_summary.trim() ? rec.daily_summary : "لم يُكتب ملخص التقرير اليومي بعد")}</div>
+        </div>
+        <div class="detail-block">
+          <div class="detail-label">الاستئذان</div>
+          ${permHtml}
+        </div>
+        <div class="detail-block">
+          <div class="detail-label">العمل الإضافي</div>
+          ${otHtml}
+        </div>
       `;
     }
 
-    let otHtml = `<div class="detail-val">لا يوجد عمل إضافي</div>`;
-    if (rec.has_overtime) {
-      const oFrom = rec.ot_from ? rec.ot_from.slice(0, 5) : "--:--";
-      const oTo = rec.ot_to ? rec.ot_to.slice(0, 5) : "--:--";
-      otHtml = `
-        <div class="detail-val">من ${oFrom} إلى ${oTo}${rec.ot_reason ? ` — السبب: ${escapeHtml(rec.ot_reason)}` : ""}${rec.task_done ? `\nالمهمة الإضافية: ${escapeHtml(rec.task_done)}` : ""}</div>
-      `;
-    }
+    // قسم العملاء والمهام والتذكيرات الخاصة بهذا الموظف
+    const empClients = adminScopedClientsList.filter(c => c.employee_id === empId);
+    const empTasks = adminScopedTasksList.filter(t => t.employee_id === empId);
+    const cNameById = {};
+    empClients.forEach(c => { cNameById[c.id] = c.client_name; });
 
-    bodyEl.innerHTML = `
-      <div class="grid-2" style="gap:10px; margin-bottom:12px;">
-        <div class="detail-block" style="margin-bottom:0;">
-          <div class="detail-label">بداية الحضور</div>
-          <div class="detail-val">${checkIn}</div>
-        </div>
-        <div class="detail-block" style="margin-bottom:0;">
-          <div class="detail-label">موعد الانصراف (مدة الدوام: ${duration})</div>
-          <div class="detail-val">${checkOut}</div>
-        </div>
-      </div>
-      <div class="detail-block">
-        <div class="detail-label">ملخص التقرير اليومي</div>
-        <div class="detail-val">${escapeHtml(rec.daily_summary && rec.daily_summary.trim() ? rec.daily_summary : "لم يُكتب ملخص التقرير اليومي بعد")}</div>
-      </div>
-      <div class="detail-block">
-        <div class="detail-label">الاستئذان</div>
-        ${permHtml}
-      </div>
-      <div class="detail-block" style="margin-bottom:0;">
-        <div class="detail-label">العمل الإضافي</div>
-        ${otHtml}
+    const clientsNamesText = empClients.length
+      ? empClients.map(c => c.client_name).join("، ")
+      : "لم يضف عملاء بعد";
+
+    const tasksListModalHtml = empTasks.length
+      ? empTasks.map(t => {
+          const cName = cNameById[t.client_id] || "عميل";
+          const typeLbl = TASK_TYPE_LABELS[t.item_type] || "ملاحظة";
+          const stateLbl = t.is_done ? "✓ منجز" : "⏳ معلّق";
+          return `<div style="padding:7px 0; border-bottom:1px dashed #e2e8f0; font-size:13.5px;">
+            <strong>[${escapeHtml(cName)}]</strong> — <em>${escapeHtml(typeLbl)}</em> (${stateLbl}): ${escapeHtml(t.description)}
+            ${t.due_date ? `<span style="color:#b45309; font-size:12px;"> • تذكير: ${escapeHtml(t.due_date)}</span>` : ""}
+          </div>`;
+        }).join("")
+      : `<div class="detail-val" style="font-weight:500; color:var(--muted);">لا توجد مهام أو نواقص أو ملاحظات مسجلة لهذا الموظف.</div>`;
+
+    const clientsTasksSectionHtml = `
+      <div class="detail-block" style="margin-bottom:0; background:#f5f7ff; border-color:#c7d2fe;">
+        <div class="detail-label" style="color:#3730a3;">العملاء التابعون للموظف (${empClients.length})</div>
+        <div class="detail-val" style="margin-bottom:10px;">${escapeHtml(clientsNamesText)}</div>
+        <div class="detail-label" style="color:#3730a3;">مهام المتابعة / المطلوب من العميل / التذكيرات (${empTasks.length})</div>
+        ${tasksListModalHtml}
       </div>
     `;
 
+    bodyEl.innerHTML = attendanceSectionHtml + clientsTasksSectionHtml;
     modal.classList.remove("hidden");
   }
 
@@ -2919,11 +3455,16 @@
     const allowedIds = new Set(adminAllEmployeesList.map(e => e.id));
     if (currentUser.role === "super_admin" && selectedSuperAdminTeamId === "all") {
       adminLogsCache = adminAllLogsRaw;
+      adminScopedClientsList = window.__allClientsRaw || [];
+      adminScopedTasksList = window.__allTasksRaw || [];
     } else {
       adminLogsCache = adminAllLogsRaw.filter(log => allowedIds.has(log.employee_id));
+      adminScopedClientsList = (window.__allClientsRaw || []).filter(c => allowedIds.has(c.employee_id));
+      adminScopedTasksList = (window.__allTasksRaw || []).filter(t => allowedIds.has(t.employee_id));
     }
 
     buildTodayStatusList();
+    renderAdminClientsAndTasksOverview();
     renderAdminMonths();
     renderEmployeesManagement();
     if (currentUser.role === "super_admin") {
@@ -2937,13 +3478,15 @@
       await autoPopulateEmptyYesterdayLogs();
 
       let teamsErrMsg = "";
-      const [teams, emps, logs] = await Promise.all([
+      const [teams, emps, logs, allClients, allTasks] = await Promise.all([
         sbFetch("teams?select=id,name&order=name.asc").catch((e) => {
           teamsErrMsg = e.message;
           return [];
         }),
         sbFetch("employees?select=*&order=name.asc"),
-        sbFetch("attendance_logs?select=*&order=work_date.desc,updated_at.desc")
+        sbFetch("attendance_logs?select=*&order=work_date.desc,updated_at.desc"),
+        sbFetch("employee_clients?select=*&order=created_at.asc").catch(() => []),
+        sbFetch("client_tasks?select=*&order=is_done.asc,due_date.asc.nullslast,created_at.desc").catch(() => [])
       ]);
 
       adminTeamsList = Array.isArray(teams) ? teams : [];
@@ -2952,6 +3495,8 @@
 
       adminAllUsersList = Array.isArray(emps) ? emps : [];
       adminAllLogsRaw = Array.isArray(logs) ? logs : [];
+      window.__allClientsRaw = Array.isArray(allClients) ? allClients : [];
+      window.__allTasksRaw = Array.isArray(allTasks) ? allTasks : [];
 
       await syncActiveLeavePeriodsForAllEmployees(today);
       const refreshedLogs = await sbFetch("attendance_logs?select=*&order=work_date.desc,updated_at.desc");
