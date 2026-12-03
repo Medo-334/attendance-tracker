@@ -647,86 +647,97 @@
       <div id="myLeavePeriodsList"></div>
     </div>
 
-    <!-- قسم العملاء ومهام المتابعة والتذكيرات للموظف -->
+    <!-- خانة هل الموظف غائب اليوم؟ -->
+    <div class="section-box danger-box">
+      <div class="toggle-row">
+        <span>هل الموظف غائب اليوم؟</span>
+        <button type="button" id="absentBtn" class="btn-danger-outline" onclick="toggleAbsentMode()">غياب</button>
+      </div>
+      <div id="absenceBox" class="collapsible">
+        <div class="field" style="margin-bottom:0;">
+          <label for="absenceReason">سبب الغياب</label>
+          <textarea id="absenceReason" placeholder="اكتب سبب الغياب (مثال: إجازة مرضية، ظرف عائلي، عذر مسبق...)"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- قسم العملاء ومهام المتابعة والتذكيرات للموظف (قابل للطي والإظهار) -->
     <div class="section-box indigo-box" id="employeeClientsSection">
-      <div class="toggle-row" style="margin-bottom: 6px;">
-        <span style="font-size: 15px; color: #3730a3;">العملاء ومهام المتابعة والتذكيرات</span>
-        <button type="button" class="btn-outline sm-btn" onclick="loadMyClientsAndTasks()">تحديث القائمة</button>
-      </div>
-      <span class="hint">أضف العملاء الذين تعمل معهم، وسجّل ما هو مطلوب عمله أو مطلوب من العميل أو ملاحظة كتذكير لعدم النسيان.</span>
-
-      <div id="empDueRemindersBox" class="reminder-box-alert hidden"></div>
-
-      <!-- إضافة عميل جديد -->
-      <div class="grid-2" style="align-items: end; margin-bottom: 12px;">
-        <div class="field" style="margin-bottom: 0;">
-          <label for="newClientName">إضافة اسم عميل جديد</label>
-          <input
-            type="text"
-            id="newClientName"
-            placeholder="مثال: شركة النور للمقاولات، عيادة الشفاء..."
-            onkeydown="if(event.key==='Enter') { event.preventDefault(); addEmployeeClient(); }"
-          />
+      <div class="toggle-row" style="cursor: pointer;" onclick="toggleClientsRemindersPanel()">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+          <span style="font-size: 15px; color: #3730a3;">العملاء ومهام المتابعة والتذكيرات</span>
+          <span id="empRemindersCountBadge" class="status-pill pill-team" style="font-size:11.5px; padding:3px 9px;">0 معلّقة</span>
+          <span id="empUrgentCountBadge" class="due-pill hidden">0 مستحقة</span>
         </div>
-        <div>
-          <button type="button" class="btn-indigo sm-btn" id="addClientBtn" onclick="addEmployeeClient()">+ إضافة عميل</button>
+        <div style="display:flex; align-items:center; gap:6px;" onclick="event.stopPropagation();">
+          <button type="button" class="btn-outline sm-btn" onclick="loadMyClientsAndTasks()">تحديث</button>
+          <button type="button" class="btn-indigo sm-btn" id="toggleEmpRemindersBtn" onclick="toggleClientsRemindersPanel()">إظهار القائمة ▼</button>
         </div>
       </div>
 
-      <!-- إضافة بند متابعة / تذكير لعميل -->
-      <div style="background: #fff; border: 1px solid #c7d2fe; border-radius: 12px; padding: 12px; margin-bottom: 12px;">
-        <label style="color: #3730a3; margin-bottom: 8px;">إضافة مهمة / مطلوب من العميل / ملاحظة تذكير</label>
-        <div class="grid-3">
-          <div class="field" style="margin-bottom: 8px;">
-            <label for="taskClientSelect">العميل</label>
-            <select id="taskClientSelect">
-              <option value="">أضف عميلاً أولاً...</option>
-            </select>
-          </div>
-          <div class="field" style="margin-bottom: 8px;">
-            <label for="taskItemType">نوع البند</label>
-            <select id="taskItemType">
-              <option value="todo">مطلوب عمله (مهمة عليّ)</option>
-              <option value="from_client">مطلوب من العميل (نواقص/مستندات)</option>
-              <option value="note">ملاحظة / تذكير</option>
-            </select>
-          </div>
-          <div class="field" style="margin-bottom: 8px;">
-            <label for="taskDueDate">تاريخ تذكير / استحقاق (اختياري)</label>
-            <input type="date" id="taskDueDate" />
-          </div>
-        </div>
-        <div class="field" style="margin-bottom: 8px;">
-          <label for="taskDescription">تفاصيل المطلوب أو الملاحظة</label>
-          <input
-            type="text"
-            id="taskDescription"
-            placeholder="مثال: استلام كشف حساب شهر نوفمبر من العميل، أو مراجعة إقرار الضريبة..."
-            onkeydown="if(event.key==='Enter') { event.preventDefault(); addClientTaskItem(); }"
-          />
-        </div>
-        <div class="actions" style="margin-top: 6px;">
-          <button type="button" class="btn-primary sm-btn" id="addTaskBtn" onclick="addClientTaskItem()">+ حفظ التذكير / المهمة</button>
-        </div>
-      </div>
+      <div id="empDueRemindersBox" class="reminder-box-alert hidden" style="margin-top: 10px; margin-bottom: 0;"></div>
 
-      <div id="myClientsTasksContainer"></div>
+      <div id="empClientsCollapsibleBody" class="collapsible">
+        <span class="hint">أضف العملاء الذين تعمل معهم، وسجّل ما هو مطلوب عمله أو مطلوب من العميل أو ملاحظة كتذكير لعدم النسيان.</span>
+
+        <!-- إضافة عميل جديد -->
+        <div class="grid-2" style="align-items: end; margin-bottom: 12px;">
+          <div class="field" style="margin-bottom: 0;">
+            <label for="newClientName">إضافة اسم عميل جديد</label>
+            <input
+              type="text"
+              id="newClientName"
+              placeholder="مثال: شركة النور للمقاولات، عيادة الشفاء..."
+              onkeydown="if(event.key==='Enter') { event.preventDefault(); addEmployeeClient(); }"
+            />
+          </div>
+          <div>
+            <button type="button" class="btn-indigo sm-btn" id="addClientBtn" onclick="addEmployeeClient()">+ إضافة عميل</button>
+          </div>
+        </div>
+
+        <!-- إضافة بند متابعة / تذكير لعميل -->
+        <div style="background: #fff; border: 1px solid #c7d2fe; border-radius: 12px; padding: 12px; margin-bottom: 12px;">
+          <label style="color: #3730a3; margin-bottom: 8px;">إضافة مهمة / مطلوب من العميل / ملاحظة تذكير</label>
+          <div class="grid-3">
+            <div class="field" style="margin-bottom: 8px;">
+              <label for="taskClientSelect">العميل</label>
+              <select id="taskClientSelect">
+                <option value="">أضف عميلاً أولاً...</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom: 8px;">
+              <label for="taskItemType">نوع البند</label>
+              <select id="taskItemType">
+                <option value="todo">مطلوب عمله (مهمة عليّ)</option>
+                <option value="from_client">مطلوب من العميل (نواقص/مستندات)</option>
+                <option value="note">ملاحظة / تذكير</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom: 8px;">
+              <label for="taskDueDate">تاريخ تذكير / استحقاق (اختياري)</label>
+              <input type="date" id="taskDueDate" />
+            </div>
+          </div>
+          <div class="field" style="margin-bottom: 8px;">
+            <label for="taskDescription">تفاصيل المطلوب أو الملاحظة</label>
+            <input
+              type="text"
+              id="taskDescription"
+              placeholder="مثال: استلام كشف حساب شهر نوفمبر من العميل، أو مراجعة إقرار الضريبة..."
+              onkeydown="if(event.key==='Enter') { event.preventDefault(); addClientTaskItem(); }"
+            />
+          </div>
+          <div class="actions" style="margin-top: 6px;">
+            <button type="button" class="btn-primary sm-btn" id="addTaskBtn" onclick="addClientTaskItem()">+ حفظ التذكير / المهمة</button>
+          </div>
+        </div>
+
+        <div id="myClientsTasksContainer"></div>
+      </div>
     </div>
 
     <div id="formBody">
-      <div class="section-box danger-box">
-        <div class="toggle-row">
-          <span>هل الموظف غائب اليوم؟</span>
-          <button type="button" id="absentBtn" class="btn-danger-outline" onclick="toggleAbsentMode()">غياب</button>
-        </div>
-        <div id="absenceBox" class="collapsible">
-          <div class="field" style="margin-bottom:0;">
-            <label for="absenceReason">سبب الغياب</label>
-            <textarea id="absenceReason" placeholder="اكتب سبب الغياب (مثال: إجازة مرضية، ظرف عائلي، عذر مسبق...)"></textarea>
-          </div>
-        </div>
-      </div>
-
       <div id="attendanceDetails">
         <div class="section-box">
           <div class="grid-2">
@@ -922,9 +933,18 @@
 
     <div id="liveEmployeesList" class="live-list"></div>
 
-    <!-- قسم متابعة العملاء والمهام والتذكيرات للمدير والمدير العام -->
-    <div class="section-heading">متابعة عملاء الموظفين والمهام والنواقص والتذكيرات</div>
-    <div class="section-box" id="adminClientsTasksOverview"></div>
+    <!-- قسم متابعة العملاء والمهام والتذكيرات للمدير والمدير العام (قابل للطي والإظهار) -->
+    <div class="section-box indigo-box" style="margin-top: 18px;">
+      <div class="toggle-row" style="cursor: pointer;" onclick="toggleAdminRemindersPanel()">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+          <span style="font-size: 15px; font-weight: 800; color: #3730a3;">متابعة عملاء الموظفين والمهام والنواقص والتذكيرات</span>
+          <span id="adminRemindersSummaryBadge" class="status-pill pill-team" style="font-size:11.5px; padding:3px 9px;">0 معلّقة</span>
+          <span id="adminUrgentSummaryBadge" class="due-pill hidden">0 مستحقة</span>
+        </div>
+        <button type="button" class="btn-indigo sm-btn" id="toggleAdminRemindersBtn" onclick="event.stopPropagation(); toggleAdminRemindersPanel();">إظهار القائمة ▼</button>
+      </div>
+      <div id="adminClientsTasksOverview" class="collapsible"></div>
+    </div>
 
     <!-- قسم الإدارة العليا الحصري: إدارة الجروبات + إضافة مديري الجروبات -->
     <div id="superAdminControlPanel" class="hidden">
@@ -1253,6 +1273,61 @@
   /* =========================================================
      قسم العملاء ومهام المتابعة والتذكيرات (الموظف + المدير + المدير العام)
      ========================================================= */
+  const EMP_REMINDERS_OPEN_KEY = "emp_reminders_panel_open_v1";
+  const ADMIN_REMINDERS_OPEN_KEY = "admin_reminders_panel_open_v1";
+
+  function applyClientsRemindersPanelState(isOpen) {
+    const body = document.getElementById("empClientsCollapsibleBody");
+    const btn = document.getElementById("toggleEmpRemindersBtn");
+    if (!body || !btn) return;
+    body.classList.toggle("open", !!isOpen);
+    btn.textContent = isOpen ? "إخفاء القائمة ▲" : "إظهار القائمة ▼";
+  }
+
+  function toggleClientsRemindersPanel() {
+    const body = document.getElementById("empClientsCollapsibleBody");
+    if (!body) return;
+    const nextOpen = !body.classList.contains("open");
+    applyClientsRemindersPanelState(nextOpen);
+    try {
+      localStorage.setItem(EMP_REMINDERS_OPEN_KEY, nextOpen ? "1" : "0");
+    } catch (_) {}
+  }
+
+  function initClientsRemindersPanelState() {
+    let isOpen = false;
+    try {
+      isOpen = localStorage.getItem(EMP_REMINDERS_OPEN_KEY) === "1";
+    } catch (_) {}
+    applyClientsRemindersPanelState(isOpen);
+  }
+
+  function applyAdminRemindersPanelState(isOpen) {
+    const body = document.getElementById("adminClientsTasksOverview");
+    const btn = document.getElementById("toggleAdminRemindersBtn");
+    if (!body || !btn) return;
+    body.classList.toggle("open", !!isOpen);
+    btn.textContent = isOpen ? "إخفاء القائمة ▲" : "إظهار القائمة ▼";
+  }
+
+  function toggleAdminRemindersPanel() {
+    const body = document.getElementById("adminClientsTasksOverview");
+    if (!body) return;
+    const nextOpen = !body.classList.contains("open");
+    applyAdminRemindersPanelState(nextOpen);
+    try {
+      localStorage.setItem(ADMIN_REMINDERS_OPEN_KEY, nextOpen ? "1" : "0");
+    } catch (_) {}
+  }
+
+  function initAdminRemindersPanelState() {
+    let isOpen = false;
+    try {
+      isOpen = localStorage.getItem(ADMIN_REMINDERS_OPEN_KEY) === "1";
+    } catch (_) {}
+    applyAdminRemindersPanelState(isOpen);
+  }
+
   async function loadMyClientsAndTasks() {
     if (!currentUser || currentUser.role !== "employee") return;
     try {
@@ -1420,8 +1495,23 @@
     const clientNameMap = {};
     myClientsList.forEach(c => { clientNameMap[c.id] = c.client_name; });
 
+    const openTasksAll = myClientTasksList.filter(t => !t.is_done);
     // تنبيه التذكيرات المستحقة اليوم أو المتأخرة غير المنجزة
-    const urgentTasks = myClientTasksList.filter(t => !t.is_done && t.due_date && t.due_date <= today);
+    const urgentTasks = openTasksAll.filter(t => t.due_date && t.due_date <= today);
+
+    const countBadge = document.getElementById("empRemindersCountBadge");
+    const urgentBadge = document.getElementById("empUrgentCountBadge");
+    if (countBadge) {
+      countBadge.textContent = `${openTasksAll.length} معلّقة • ${myClientsList.length} عملاء`;
+    }
+    if (urgentBadge) {
+      if (urgentTasks.length > 0) {
+        urgentBadge.textContent = `${urgentTasks.length} مستحقة الآن`;
+        urgentBadge.classList.remove("hidden");
+      } else {
+        urgentBadge.classList.add("hidden");
+      }
+    }
     if (alertBox) {
       if (urgentTasks.length > 0) {
         alertBox.classList.remove("hidden");
@@ -1507,6 +1597,20 @@
 
     const openTasks = adminScopedTasksList.filter(t => !t.is_done);
     const dueOrOverdueOpen = openTasks.filter(t => t.due_date && t.due_date <= today);
+
+    const adminCountBadge = document.getElementById("adminRemindersSummaryBadge");
+    const adminUrgentBadge = document.getElementById("adminUrgentSummaryBadge");
+    if (adminCountBadge) {
+      adminCountBadge.textContent = `${openTasks.length} معلّقة • ${adminScopedClientsList.length} عملاء`;
+    }
+    if (adminUrgentBadge) {
+      if (dueOrOverdueOpen.length > 0) {
+        adminUrgentBadge.textContent = `${dueOrOverdueOpen.length} مستحقة`;
+        adminUrgentBadge.classList.remove("hidden");
+      } else {
+        adminUrgentBadge.classList.add("hidden");
+      }
+    }
 
     if (!adminScopedClientsList.length && !adminScopedTasksList.length) {
       container.innerHTML = '<div class="hint" style="margin:0; text-align:center;">لا توجد بيانات عملاء أو مهام متابعة مسجلة للموظفين ضمن النطاق الحالي.</div>';
@@ -3536,6 +3640,8 @@
   }
 
   buildTimeSlots();
+  initClientsRemindersPanelState();
+  initAdminRemindersPanelState();
   syncLockedTodayDate();
   updateStageBadge(null);
   updateNetworkBadge();
